@@ -135,10 +135,6 @@ Please see `LICENSE` for more detail.
 
 Iterum is currently source-only and does not have prebuilt binaries yet.
 
-```bash
-cargo install --path . && iterum
-```
-
 ## Contributing
 
 Contributions are always welcome!
