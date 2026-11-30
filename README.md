@@ -3,6 +3,12 @@
 
 An engine focused on large open worlds.
 
+- [License](#license)
+- [Roadmap](#roadmap)
+- [Installation](#installation)
+- [Contributing](#contributing)
+- [Authors](#authors)
+
 ## License
 
 Iterum is licensed under the [MIT License](https://mit-license.org/).
