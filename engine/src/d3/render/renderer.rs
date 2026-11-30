@@ -10,10 +10,10 @@ use crate::{
     Engine,
     mesh::{Mesh, Vertices},
     nodes::{
-        planet::Star,
-        sky::{GlobalSky, GlobalSpace},
+        d3::planet::Star,
+        d3::sky::{GlobalSky, GlobalSpace},
     },
-    physics::PhysicsBody,
+    d3::physics::PhysicsBody,
     transform::{Transform, WorldPositionExt},
 };
 
@@ -222,7 +222,7 @@ impl Renderer {
         let tri_vert = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("triangle.vert"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/triangle.vert").into(),
+                shader: include_str!("../../core/assets/shaders/3d/triangle.vert").into(),
                 stage: wgpu::naga::ShaderStage::Vertex,
                 defines: &[],
             },
@@ -230,7 +230,7 @@ impl Renderer {
         let tri_frag = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("triangle.frag"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/triangle.frag").into(),
+                shader: include_str!("../../core/assets/shaders/3d/triangle.frag").into(),
                 stage: wgpu::naga::ShaderStage::Fragment,
                 defines: &[],
             },
@@ -238,7 +238,7 @@ impl Renderer {
         let sky_vert = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("sky.vert"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/sky.vert").into(),
+                shader: include_str!("../../core/assets/shaders/3d/sky.vert").into(),
                 stage: wgpu::naga::ShaderStage::Vertex,
                 defines: &[],
             },
@@ -246,7 +246,7 @@ impl Renderer {
         let sky_frag = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("sky.frag"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/sky.frag").into(),
+                shader: include_str!("../../core/assets/shaders/3d/sky.frag").into(),
                 stage: wgpu::naga::ShaderStage::Fragment,
                 defines: &[],
             },
@@ -254,7 +254,7 @@ impl Renderer {
         let outline_vert = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("outline.vert"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/outline.vert").into(),
+                shader: include_str!("../../core/assets/shaders/3d/outline.vert").into(),
                 stage: wgpu::naga::ShaderStage::Vertex,
                 defines: &[],
             },
@@ -262,7 +262,7 @@ impl Renderer {
         let outline_frag = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("outline.frag"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/outline.frag").into(),
+                shader: include_str!("../../core/assets/shaders/3d/outline.frag").into(),
                 stage: wgpu::naga::ShaderStage::Fragment,
                 defines: &[],
             },
@@ -270,7 +270,7 @@ impl Renderer {
         let viewport_present_vert = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("viewport.vert"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/viewport.vert").into(),
+                shader: include_str!("../../core/assets/shaders/viewport.vert").into(),
                 stage: wgpu::naga::ShaderStage::Vertex,
                 defines: &[],
             },
@@ -278,7 +278,7 @@ impl Renderer {
         let viewport_present_frag = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("viewport.frag"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../../assets/shaders/viewport.frag").into(),
+                shader: include_str!("../../core/assets/shaders/viewport.frag").into(),
                 stage: wgpu::naga::ShaderStage::Fragment,
                 defines: &[],
             },

@@ -15,6 +15,7 @@ raw-window-handle.workspace = true
 winit.workspace = true
 bevy_ecs.workspace = true
 rapier3d-f64.workspace = true
+rapier2d-f64.workspace = true
 mimalloc.workspace = true
 dirs.workspace = true
 smallvec.workspace = true

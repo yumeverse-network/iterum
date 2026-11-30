@@ -3,7 +3,7 @@ use bevy_ecs::entity::Entity;
 use crate::Engine;
 use crate::console::console_lines;
 use crate::fps::FpsCounter;
-use crate::player::Player;
+use crate::player::Player3D;
 use crate::tools::selection::EditorSelection;
 
 pub struct EditorUi {
@@ -51,7 +51,7 @@ impl EditorUi {
         &mut self,
         ui: &imgui::Ui,
         engine: &mut Engine,
-        player: &mut Player,
+        player: &mut Player3D,
         fps: &FpsCounter,
     ) {
         let display_size = ui.io().display_size;

@@ -1,5 +1,5 @@
 use iterum_engine::{
-    render::{renderer::Renderer, window::Win},
+    d3::render::{renderer::Renderer, window::Win},
     Engine,
 };
 use winit::{

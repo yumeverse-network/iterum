@@ -1,12 +1,12 @@
-use glam::{DVec3, Quat};
+use glam::{DVec2, Quat};
 
-use crate::player::Player;
+use crate::player::Player2D;
 
 pub const CAM_NEAR: f32 = 0.1;
 pub const CAM_FAR: f32 = 1.0e13;
 
 pub struct Camera {
-    pub position: DVec3,
+    pub position: DVec2,
     pub rotation: Quat,
     pub yaw: f32,
     pub pitch: f32,
@@ -18,7 +18,7 @@ pub struct Camera {
 impl Camera {
     pub fn new() -> Self {
         Self {
-            position: DVec3::ZERO,
+            position: DVec2::ZERO,
             rotation: Quat::IDENTITY,
             yaw: 0.0,
             pitch: 0.0,
@@ -28,7 +28,7 @@ impl Camera {
         }
     }
 
-    pub fn follow(&mut self, target: &Player) {
+    pub fn follow(&mut self, target: &Player2D) {
         self.position = target.position;
     }
 

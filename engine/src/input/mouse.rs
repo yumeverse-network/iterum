@@ -22,8 +22,6 @@ impl MouseButton {
 
             winit::event::MouseButton::Back => Self::X1,
             winit::event::MouseButton::Forward => Self::X2,
-
-            _ => Self::Left,
         }
     }
 }

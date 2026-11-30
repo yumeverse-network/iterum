@@ -3,9 +3,9 @@ use glam::{DVec3, Quat, Vec3};
 
 use crate::mesh::Mesh;
 use crate::nodes::Name;
-use crate::nodes::planet::Star;
-use crate::nodes::sky::{GlobalSky, GlobalSpace};
-use crate::physics::{Physics, PhysicsWorld, Shape};
+use crate::nodes::d3::planet::Star;
+use crate::nodes::d3::sky::GlobalSky;
+use crate::d3::physics::{Physics, PhysicsWorld, Shape};
 use crate::transform::Transform;
 
 pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
@@ -19,11 +19,6 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     /*world.spawn(GlobalSky {
         sky_top: Vec3::ZERO,
         sky_bottom: Vec3::ZERO,
-    });
-    world.spawn(GlobalSpace {
-        density: 10.0,
-        brightness: 1.5,
-        seed: 3210.0,
     });*/
 
     // Spawn planet

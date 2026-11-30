@@ -15,7 +15,7 @@ static GLOBAL: MiMalloc = MiMalloc;
 
 use crate::{
     input::{Action, Binding, Key, MouseButton},
-    render::window::Win,
+    d3::render::window::Win,
 };
 
 fn main() {
@@ -26,8 +26,8 @@ fn main() {
     let mut fps = fps::FpsCounter::new();
     let mut event_loop = EventLoop::new().unwrap();
     let mut winman = Win::new();
-    let mut renderer = render::renderer::Renderer::new();
-    let mut player = player::Player::new();
+    let mut renderer = d3::render::renderer::Renderer::new();
+    let mut player = player::Player3D::new();
     let mut eui = ui::editor::EditorUi::new();
 
     event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
@@ -55,7 +55,7 @@ fn main() {
     logger.break_line();
 
     // engine img stuff to be added, but examples for later use
-    static EXAMPLE_IMG: &[u8] = include_bytes!("../../assets/textures/paper.png");
+    static EXAMPLE_IMG: &[u8] = include_bytes!("../../engine/src/core/assets/textures/paper.png");
     let (_w, _h, _pixels) = engine.load_image(EXAMPLE_IMG);
 
     let mut imgui = imgui::Context::create();
@@ -141,14 +141,14 @@ fn main() {
             let io = imgui.io_mut();
             for ev in winman.ui_events.drain(..) {
                 match ev {
-                    render::window::UiEvent::MousePos(p) => io.add_mouse_pos_event(p),
-                    render::window::UiEvent::MouseButton(b, down) => {
+                    d3::render::window::UiEvent::MousePos(p) => io.add_mouse_pos_event(p),
+                    d3::render::window::UiEvent::MouseButton(b, down) => {
                         io.add_mouse_button_event(b, down)
                     }
-                    render::window::UiEvent::Wheel(w) => io.add_mouse_wheel_event(w),
-                    render::window::UiEvent::Key(k, down) => io.add_key_event(k, down),
-                    render::window::UiEvent::Char(c) => io.add_input_character(c),
-                    render::window::UiEvent::Mods {
+                    d3::render::window::UiEvent::Wheel(w) => io.add_mouse_wheel_event(w),
+                    d3::render::window::UiEvent::Key(k, down) => io.add_key_event(k, down),
+                    d3::render::window::UiEvent::Char(c) => io.add_input_character(c),
+                    d3::render::window::UiEvent::Mods {
                         ctrl,
                         shift,
                         alt,
@@ -239,7 +239,7 @@ fn main() {
         engine.update();
 
         let window = winman.window.as_ref().unwrap();
-        let ext = render::renderer::logical_extent(window);
+        let ext = d3::render::renderer::logical_extent(window);
 
         let io = imgui.io_mut();
         io.display_size = [ext[0] as f32, ext[1] as f32];

@@ -1,6 +1,5 @@
 pub mod asset_manager;
 pub mod audio_manager;
-pub mod camera;
 pub mod console;
 pub mod emath;
 pub mod fps;
@@ -8,20 +7,20 @@ pub mod fs_utils;
 pub mod input;
 pub mod mesh;
 pub mod nodes;
-pub mod physics;
-pub mod player;
+pub mod d3;
+pub mod d2;
+pub mod player; // Needs rewrite and rename
 pub mod profiler;
-pub mod render;
-pub mod transform;
+pub mod transform; // Needs rewrite
 
 pub mod test_scene;
 
 use bevy_ecs::world::World;
 use std::time::{Duration, Instant};
 
-pub use crate::camera::Camera;
-use crate::physics::PhysicsWorld;
-use crate::physics::{FIXED_DT, sync_transforms};
+pub use crate::d3::camera::Camera;
+use crate::d3::physics::PhysicsWorld;
+use crate::d3::physics::{FIXED_DT, sync_transforms};
 
 pub use console::Console;
 
