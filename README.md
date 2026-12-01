@@ -134,8 +134,7 @@ Please see `LICENSE` for more detail.
 - [ ] Windows x86_64 (Broken)
 - [X] Linux x86_64
 - [ ] Linux Arm64 (Not Tested)
-- [X] macOS - MoltenVK
-- [ ] macOS - Native (Considering)
+- [X] macOS
 
 ## Installation
 

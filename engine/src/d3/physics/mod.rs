@@ -10,7 +10,7 @@ use rapier3d_f64::prelude::{
 };
 
 use crate::mesh::Mesh;
-use crate::transform::Transform;
+use crate::transform::Transform3D;
 
 pub const FIXED_DT: f64 = 1.0 / 60.0;
 
@@ -153,7 +153,7 @@ impl PhysicsWorld {
         &mut self,
         world: &mut World,
         name: Name,
-        transform: Transform,
+        transform: Transform3D,
         mesh: Mesh,
         physics: Physics,
     ) -> Entity {
@@ -194,7 +194,7 @@ impl Default for PhysicsWorld {
 }
 
 pub fn sync_transforms(world: &mut World, physics: &PhysicsWorld) {
-    let mut query = world.query::<(&PhysicsBody, &mut Transform)>();
+    let mut query = world.query::<(&PhysicsBody, &mut Transform3D)>();
     for (body_ref, mut transform) in query.iter_mut(world) {
         if let Some(body) = physics.bodies.get(body_ref.0) {
             let t = body.translation();

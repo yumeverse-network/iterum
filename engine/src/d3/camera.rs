@@ -2,9 +2,6 @@ use glam::{DVec3, Quat};
 
 use crate::player::Player3D;
 
-pub const CAM_NEAR: f32 = 0.1;
-pub const CAM_FAR: f32 = 1.0e13;
-
 pub struct Camera {
     pub position: DVec3,
     pub rotation: Quat,
@@ -23,8 +20,8 @@ impl Camera {
             yaw: 0.0,
             pitch: 0.0,
             fov: 80.0,
-            near: CAM_NEAR,
-            far: CAM_FAR,
+            near: 0.1,
+            far: 1.0e13,
         }
     }
 

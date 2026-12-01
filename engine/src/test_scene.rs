@@ -4,9 +4,9 @@ use glam::{DVec3, Quat, Vec3};
 use crate::mesh::Mesh;
 use crate::nodes::Name;
 use crate::nodes::d3::planet::Star;
-use crate::nodes::d3::sky::GlobalSky;
 use crate::d3::physics::{Physics, PhysicsWorld, Shape};
-use crate::transform::Transform;
+use crate::nodes::shared::sky::GlobalSky;
+use crate::transform::Transform3D;
 
 pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     world.spawn((
@@ -24,7 +24,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     // Spawn planet
     world.spawn((
         Name("Planet".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 0.0, -1.0e9),
             rotation: Quat::IDENTITY,
             scale: Vec3::splat(6.96e8),
@@ -35,7 +35,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     // Spawn star /& sun
     world.spawn((
         Name("Star".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(-2.0e9, 1.0e2, -1.0e7),
             rotation: Quat::IDENTITY,
             scale: Vec3::splat(6.96e8),
@@ -48,7 +48,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     ));
     world.spawn((
         Name("Star".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(2.0e9, 1.0e9, 1.0e9),
             rotation: Quat::IDENTITY,
             scale: Vec3::splat(4.0e8),
@@ -62,7 +62,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Cube".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 0.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -72,7 +72,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Icosphere".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(2.5, 0.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -82,7 +82,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Plane".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(5.0, 0.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -92,7 +92,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Triangle".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 2.5, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -102,7 +102,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Circle".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(2.5, 2.5, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -112,7 +112,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Cylinder".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(5.0, 2.5, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -122,7 +122,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Tube".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 5.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -132,7 +132,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Disc".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(2.5, 5.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -142,7 +142,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Cone".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(5.0, 5.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -152,7 +152,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Prism".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 7.5, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -162,7 +162,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Pyramid".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(2.5, 7.5, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -172,7 +172,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("UV Sphere".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(5.0, 7.5, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -182,7 +182,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Hemisphere".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 10.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -192,7 +192,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Capsule".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(-2.5, 1.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -202,7 +202,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
 
     world.spawn((
         Name("Another Cube".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, -2.5, 0.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::new(100.0, 1.0, 100.0),
@@ -216,7 +216,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     physics.spawn(
         world,
         Name("Another Cube".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, -2.5, 0.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::new(100.0, 1.0, 100.0),
@@ -228,7 +228,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     physics.spawn(
         world,
         Name("Yet Another Cube".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 3.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -240,7 +240,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     physics.spawn(
         world,
         Name("Sphere".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(2.5, 8.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -252,7 +252,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     physics.spawn(
         world,
         Name("Capsuleee".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(-2.5, 5.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -266,7 +266,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     physics.spawn(
         world,
         Name("Cone".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(5.0, 5.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -277,7 +277,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     physics.spawn(
         world,
         Name("Rolling Cylinder".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(5.0, 10.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::ONE,
@@ -292,7 +292,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
     physics.spawn(
         world,
         Name("Convex Hull".into()),
-        Transform {
+        Transform3D {
             position: DVec3::new(0.0, 8.0, -10.0),
             rotation: Quat::IDENTITY,
             scale: Vec3::splat(0.5),

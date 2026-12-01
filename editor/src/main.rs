@@ -19,7 +19,7 @@ use crate::{
 };
 
 fn main() {
-    let mut engine = Engine::new();
+    let mut engine = Engine::new(true); // True = 2D
     let mut assets = asset_manager::AssetManager::new();
     let logger = console::Console::new();
     let math = emath::EMath::new();
@@ -188,30 +188,39 @@ fn main() {
         }
 
         if eui.hovering_viewport && winman.input.is_mouse_button_pressed(MouseButton::Right) {
-            engine.camera.rotate(-mdx * m_sens, -mdy * m_sens);
+            match &mut engine.camera {
+                Camera::ThreeD(camera) => {
+                    camera.rotate(-mdx * m_sens, -mdy * m_sens);
 
-            if winman.input.is_action_pressed("mv_forward") {
-                dz = -speed;
-            }
+                    if winman.input.is_action_pressed("mv_forward") {
+                        dz = -speed;
+                    }
+        
+                    if winman.input.is_action_pressed("mv_backward") {
+                        dz = speed;
+                    }
+        
+                    if winman.input.is_action_pressed("mv_left") {
+                        dx = -speed;
+                    }
+        
+                    if winman.input.is_action_pressed("mv_right") {
+                        dx = speed;
+                    }
+        
+                    if winman.input.is_action_pressed("mv_up") {
+                        dy = speed;
+                    }
+        
+                    if winman.input.is_action_pressed("mv_down") {
+                        dy = -speed;
+                    }
+                }
 
-            if winman.input.is_action_pressed("mv_backward") {
-                dz = speed;
-            }
-
-            if winman.input.is_action_pressed("mv_left") {
-                dx = -speed;
-            }
-
-            if winman.input.is_action_pressed("mv_right") {
-                dx = speed;
-            }
-
-            if winman.input.is_action_pressed("mv_up") {
-                dy = speed;
-            }
-
-            if winman.input.is_action_pressed("mv_down") {
-                dy = -speed;
+                Camera::TwoD(camera) => {
+                    camera.position.x -= mdx as f64 * m_sens as f64;
+                    camera.position.y += mdy as f64 * m_sens as f64;
+                }
             }
         }
         if winman
@@ -226,7 +235,10 @@ fn main() {
             drag_start = None;
         }
 
-        let q = engine.camera.rotation;
+        let q = match &engine.camera {
+            Camera::ThreeD(camera) => camera.rotation,
+            Camera::TwoD(_) => glam::Quat::IDENTITY,
+        };
         let q = DQuat::from_xyzw(q.x as f64, q.y as f64, q.z as f64, q.w as f64);
 
         let mv_dir: DVec3 = q * DVec3::new(dx, dy, dz);
@@ -235,7 +247,9 @@ fn main() {
         let dt = engine.get_delta();
 
         player.update(dt);
-        engine.camera.follow(&player);
+        if let Camera::ThreeD(camera) = &mut engine.camera {
+            camera.follow(&player);
+        }
         engine.update();
 
         let window = winman.window.as_ref().unwrap();

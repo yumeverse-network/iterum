@@ -7,14 +7,7 @@ use wgpu::util::DeviceExt;
 use winit::window::Window;
 
 use crate::{
-    Engine,
-    mesh::{Mesh, Vertices},
-    nodes::{
-        d3::planet::Star,
-        d3::sky::{GlobalSky, GlobalSpace},
-    },
-    d3::physics::PhysicsBody,
-    transform::{Transform, WorldPositionExt},
+    Camera, Engine, d3::physics::PhysicsBody, mesh::{Mesh, Vertices}, nodes::shared::sky::{GlobalSky, GlobalSpace}, nodes::d3::planet::Star, transform::{Transform3D, WorldPosition3DExt},
 };
 
 const MAX_LIGHTS: usize = 8;
@@ -254,7 +247,7 @@ impl Renderer {
         let outline_vert = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("outline.vert"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../core/assets/shaders/3d/outline.vert").into(),
+                shader: include_str!("../../core/assets/shaders/editor/3d/outline.vert").into(),
                 stage: wgpu::naga::ShaderStage::Vertex,
                 defines: &[],
             },
@@ -262,7 +255,7 @@ impl Renderer {
         let outline_frag = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("outline.frag"),
             source: wgpu::ShaderSource::Glsl {
-                shader: include_str!("../../core/assets/shaders/3d/outline.frag").into(),
+                shader: include_str!("../../core/assets/shaders/editor/outline.frag").into(),
                 stage: wgpu::naga::ShaderStage::Fragment,
                 defines: &[],
             },
@@ -643,7 +636,9 @@ impl Renderer {
         }
         let device = self.device.as_ref().unwrap().clone();
         let queue = self.queue.as_ref().unwrap().clone();
-        let camera = &engine.camera;
+        let Camera::ThreeD(camera) = &engine.camera else {
+            return;
+        };
         let aspect = self.viewport_extent[0] as f32 / self.viewport_extent[1] as f32;
         let projection = glam::camera::rh::proj::directx::perspective(
             camera.fov.to_radians(),
@@ -661,7 +656,7 @@ impl Renderer {
         let mut light_count = 0;
         for (transform, star) in engine
             .world
-            .query::<(&Transform, &Star)>()
+            .query::<(&Transform3D, &Star)>()
             .iter(&engine.world)
         {
             if light_count == MAX_LIGHTS {
@@ -711,7 +706,7 @@ impl Renderer {
         let mut resident = HashMap::<u64, &Mesh>::new();
         for (transform, mesh, physics) in engine
             .world
-            .query::<(&Transform, &Mesh, Option<&PhysicsBody>)>()
+            .query::<(&Transform3D, &Mesh, Option<&PhysicsBody>)>()
             .iter(&engine.world)
         {
             let relative = transform.position.camera_relative_f32(camera.position);
@@ -743,7 +738,7 @@ impl Renderer {
         let mut draw_items = Vec::new();
         for (entity, transform, mesh, star) in engine
             .world
-            .query::<(Entity, &Transform, &Mesh, Option<&Star>)>()
+            .query::<(Entity, &Transform3D, &Mesh, Option<&Star>)>()
             .iter(&engine.world)
         {
             let relative = transform.position.camera_relative_f32(camera.position);

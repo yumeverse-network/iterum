@@ -1,4 +1,5 @@
 use bevy_ecs::entity::Entity;
+use iterum_engine::Camera;
 
 use crate::Engine;
 use crate::console::console_lines;
@@ -157,23 +158,25 @@ impl EditorUi {
                 .build(|| {
                     if let Some(_tab_bar) = ui.tab_bar("Tabs") {
                         if let Some(_tab1) = ui.tab_item("Inspector") {
-                            if ui
-                                .slider_config("FOV", 30.0, 120.0)
-                                .build(&mut self.camera_fov)
-                            {
-                                engine.camera.fov = self.camera_fov;
-                            }
-                            if ui
-                                .slider_config("Near", 0.001, 10.0)
-                                .build(&mut self.camera_near)
-                            {
-                                engine.camera.near = self.camera_near;
-                            }
-                            if ui
-                                .slider_config("Far", 100.0, 1.0e12)
-                                .build(&mut self.camera_far)
-                            {
-                                engine.camera.far = self.camera_far;
+                            if let Camera::ThreeD(camera) = &mut engine.camera {
+                                if ui
+                                    .slider_config("FOV", 30.0, 120.0)
+                                    .build(&mut self.camera_fov)
+                                {
+                                    camera.fov = self.camera_fov;
+                                }
+                                if ui
+                                    .slider_config("Near", 0.001, 10.0)
+                                    .build(&mut self.camera_near)
+                                {
+                                    camera.near = self.camera_near;
+                                }
+                                if ui
+                                    .slider_config("Far", 100.0, 1.0e12)
+                                    .build(&mut self.camera_far)
+                                {
+                                    camera.far = self.camera_far;
+                                }
                             }
 
                             ui.new_line();

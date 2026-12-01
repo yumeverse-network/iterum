@@ -11,24 +11,37 @@ pub mod d3;
 pub mod d2;
 pub mod player; // Needs rewrite and rename
 pub mod profiler;
-pub mod transform; // Needs rewrite
+pub mod transform;
 
 pub mod test_scene;
+pub mod test_scene_2d;
 
 use bevy_ecs::world::World;
 use std::time::{Duration, Instant};
-
-pub use crate::d3::camera::Camera;
-use crate::d3::physics::PhysicsWorld;
-use crate::d3::physics::{FIXED_DT, sync_transforms};
+use crate::d2::camera::Camera as Camera2D;
+use crate::d3::camera::Camera as Camera3D;
+use crate::d3::physics::PhysicsWorld as PhysicsWorld3D;
+use crate::d2::physics::PhysicsWorld as PhysicsWorld2D;
+use crate::d3::physics::{FIXED_DT as FIXED_DT_3D, sync_transforms as sync_transforms_3d};
+use crate::d2::physics::{FIXED_DT as FIXED_DT_2D, sync_transforms as sync_transforms_2d};
 
 pub use console::Console;
 
-use glam::DVec3;
+use glam::{DVec2, DVec3};
 
 pub enum FrameLimit {
     _Unlimited,
     _Capped(u32),
+}
+
+pub enum Camera {
+    TwoD(Camera2D),
+    ThreeD(Camera3D),
+}
+
+pub enum PhysicsWorld {
+    TwoD(PhysicsWorld2D),
+    ThreeD(PhysicsWorld3D),
 }
 
 pub struct Engine {
@@ -55,9 +68,16 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new() -> Self {
-        let mut camera = Camera::new();
-        camera.position = DVec3::new(2.0, 3.0, 5.0);
+    pub fn new(is_2d: bool) -> Self {    
+        let camera = if is_2d {
+            let mut camera = Camera2D::new();
+            camera.position = DVec2::new(0.0, 0.0);
+            Camera::TwoD(camera)
+        } else {
+            let mut camera = Camera3D::new();
+            camera.position = DVec3::new(2.0, 3.0, 5.0);
+            Camera::ThreeD(camera)
+        };
 
         Engine {
             running: true,
@@ -69,7 +89,11 @@ impl Engine {
             _on_update: None,
             _on_fixed_update: None,
             logger: Console::new(),
-            physics_world: PhysicsWorld::new(),
+            physics_world: if is_2d {
+                PhysicsWorld::TwoD(PhysicsWorld2D::new())
+            } else {
+                PhysicsWorld::ThreeD(PhysicsWorld3D::new())
+            },
             physics_accumulator: 0.0,
             last: Instant::now(),
             #[cfg(target_os = "macos")]
@@ -84,15 +108,27 @@ impl Engine {
     }
 
     pub fn init_world(&mut self) {
-        self.load_scene("test");
+        match self.camera {
+            Camera::TwoD(_) => self.load_scene("test2d"),
+            Camera::ThreeD(_) => self.load_scene("test"),
+        }
     }
 
     pub fn load_scene(&mut self, name: &str) {
         self.world.clear_entities();
-        self.physics_world = PhysicsWorld::new();
+        self.physics_accumulator = 0.0;
 
         match name {
-            "test" => test_scene::spawn(&mut self.world, &mut self.physics_world),
+            "test" => {
+                let mut physics = PhysicsWorld3D::new();
+                test_scene::spawn(&mut self.world, &mut physics);
+                self.physics_world = PhysicsWorld::ThreeD(physics);
+            }
+            "test2d" => {
+                let mut physics = PhysicsWorld2D::new();
+                test_scene_2d::spawn(&mut self.world, &mut physics);
+                self.physics_world = PhysicsWorld::TwoD(physics);
+            }
             other => self.logger.log_system(&format!("Unknown scene: {other}")),
         }
 
@@ -143,22 +179,39 @@ impl Engine {
 
     fn step_physics(&mut self) {
         const MAX_STEPS: u32 = 5; // avoids the "spiral of death" after a lag spike
+
+        let fixed_dt = match &self.physics_world {
+            PhysicsWorld::TwoD(_) => FIXED_DT_2D,
+            PhysicsWorld::ThreeD(_) => FIXED_DT_3D
+        };
+        
         self.physics_accumulator += self.get_delta();
 
         let mut steps = 0;
-        while self.physics_accumulator >= FIXED_DT && steps < MAX_STEPS {
+        while self.physics_accumulator >= fixed_dt && steps < MAX_STEPS {
             if let Some(ref mut callback) = self._on_fixed_update {
                 callback();
             }
-            self.physics_world.step();
-            self.physics_accumulator -= FIXED_DT;
+
+            match &mut self.physics_world {
+                PhysicsWorld::TwoD(physics) => physics.step(),
+                PhysicsWorld::ThreeD(physics) => physics.step(),
+            }
+            self.physics_accumulator -= fixed_dt;
             steps += 1;
         }
         if steps == MAX_STEPS {
             self.physics_accumulator = 0.0;
         }
 
-        sync_transforms(&mut self.world, &self.physics_world);
+        match &self.physics_world {
+            PhysicsWorld::TwoD(physics) => {
+                sync_transforms_2d(&mut self.world, physics);
+            }
+            PhysicsWorld::ThreeD(physics) => {
+                sync_transforms_3d(&mut self.world, physics);
+            }
+        }
     }
 
     pub fn _fixed_update(&mut self) {

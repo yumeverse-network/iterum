@@ -8,7 +8,7 @@ use winit::{
 };
 
 fn main() {
-    let mut engine = Engine::new();
+    let mut engine = Engine::new(true); // True = 2D
     engine.init();
     engine.init_world();
 
