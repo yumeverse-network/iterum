@@ -1,6 +1,7 @@
 /target
 /.stfolder
 /.cargo
+/.test
 .stignore
 Cargo.lock
 .DS_STORE
