@@ -580,8 +580,8 @@ impl Renderer {
         
         let left = -view_width * 0.5;
         let right = view_width * 0.5;
-        let bottom = view_height * 0.5;
-        let top = -view_height * 0.5;
+        let bottom = -view_height * 0.5;
+        let top = view_height * 0.5;
         let view_proj = glam::camera::rh::proj::directx::orthographic(
             left,
             right,
