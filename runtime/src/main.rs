@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use iterum_engine::{
-    d3::render::{renderer::Renderer, window::Win},
+    d3::render::{renderer::Renderer as Renderer3D},
+    d2::render::{renderer::Renderer as Renderer2D, window::Win},
     Engine,
 };
 use winit::{
@@ -7,8 +10,15 @@ use winit::{
     platform::pump_events::PumpStatus,
 };
 
+enum Renderer {
+    TwoD(Renderer2D),
+    ThreeD(Renderer3D),
+}
+
 fn main() {
-    let mut engine = Engine::new(true); // True = 2D
+    let is_2d = true;
+    
+    let mut engine = Engine::new(is_2d);
     engine.init();
     engine.init_world();
 
@@ -20,14 +30,32 @@ fn main() {
     let Some(window) = window_manager.window.as_ref() else {
         return;
     };
-    let mut renderer = Renderer::new();
-    if let Err(error) = pollster::block_on(renderer.init(
-        std::sync::Arc::clone(window),
-        event_loop.owned_display_handle(),
-    )) {
-        eprintln!("renderer initialization failed: {error:#}");
-        return;
-    }
+
+    let mut renderer = if is_2d {
+        let mut renderer = Renderer2D::new();
+    
+        if let Err(error) = pollster::block_on(renderer.init(
+            Arc::clone(window),
+            event_loop.owned_display_handle(),
+        )) {
+            eprintln!("renderer initialization failed: {error:#}");
+            return;
+        }
+    
+        Renderer::TwoD(renderer)
+    } else {
+        let mut renderer = Renderer3D::new();
+    
+        if let Err(error) = pollster::block_on(renderer.init(
+            Arc::clone(window),
+            event_loop.owned_display_handle(),
+        )) {
+            eprintln!("renderer initialization failed: {error:#}");
+            return;
+        }
+    
+        Renderer::ThreeD(renderer)
+    };
 
     while engine.is_running() {
         let frame_start = std::time::Instant::now();
@@ -37,21 +65,37 @@ fn main() {
 
         if window_manager.resized {
             let size = window_manager.window.as_ref().unwrap().inner_size();
-            renderer.resize(size.width, size.height);
+            match &mut renderer {
+                Renderer::TwoD(r) => r.resize(size.width, size.height),
+                Renderer::ThreeD(r) => r.resize(size.width, size.height),
+            }
             window_manager.resized = false;
         }
 
         engine.update_delta();
         engine.update();
         let size = window_manager.window.as_ref().unwrap().inner_size();
-        renderer.set_viewport_size([size.width, size.height]);
-        renderer.render_scene(&mut engine, None);
+        match &mut renderer {
+            Renderer::TwoD(r) => r.set_viewport_size([size.width, size.height]),
+            Renderer::ThreeD(r) => r.set_viewport_size([size.width, size.height]),
+        }
+        match &mut renderer {
+            Renderer::TwoD(r) => r.render_scene(&mut engine, None),
+            Renderer::ThreeD(r) => r.render_scene(&mut engine, None),
+        }
 
-        let frame = match renderer.surface().get_current_texture() {
+        let surface_frame = match &renderer {
+            Renderer::TwoD(r) => r.surface().get_current_texture(),
+            Renderer::ThreeD(r) => r.surface().get_current_texture(),
+        };
+        let frame = match surface_frame {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
             wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
-                renderer.resize(size.width, size.height);
+                match &mut renderer {
+                    Renderer::TwoD(r) => r.resize(size.width, size.height),
+                    Renderer::ThreeD(r) => r.resize(size.width, size.height),
+                }
                 continue;
             }
             wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
@@ -59,7 +103,10 @@ fn main() {
             }
             wgpu::CurrentSurfaceTexture::Validation => break,
         };
-        renderer.present_viewport(frame);
+        match &mut renderer {
+            Renderer::TwoD(r) => r.present_viewport(frame),
+            Renderer::ThreeD(r) => r.present_viewport(frame),
+        }
         engine.limit_fps(frame_start);
     }
 }
