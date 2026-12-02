@@ -11,13 +11,13 @@ pub const FIXED_DT: f64 = 1.0 / 60.0;
 
 #[derive(Clone, Debug)]
 pub enum Shape {
-    Cube { half_extents: DVec2 },
+    Cube { half_extents: f64 },
     Sphere { radius: f64 },
     Capsule { radius: f64, height: f64 },
 }
 
 impl Shape {
-    pub const CUBE: Shape = Shape::Cube { half_extents: DVec2::ONE };
+    pub const CUBE: Shape = Shape::Cube { half_extents: 1.0 };
     pub const SPHERE: Shape = Shape::Sphere { radius: 1.0 };
     pub const BEAN: Shape = Shape::Capsule { radius: 1.0, height: 2.0 };
 
@@ -129,37 +129,41 @@ impl PhysicsWorld {
         name: Name,
         transform: Transform2D,
         mesh: Mesh,
-        physics: Physics,
+        physics: Option<Physics>,
     ) -> Entity {
-        let angle = transform.rotation as f64;
-
-        let body = RigidBodyBuilder::new(physics.kind)
-            .translation(transform.position)
-            .rotation(angle)
-            .build();
-
-        let collider = physics
-            .shape
-            .build(transform.scale.as_dvec2(), &mesh)
-            .restitution(physics.restitution)
-            .friction(physics.friction)
-            .density(physics.density)
-            .build();
-
-        let body_handle = self.bodies.insert(body);
-        let collider_handle =
-            self.colliders
-                .insert_with_parent(collider, body_handle, &mut self.bodies);
-
-        world
-            .spawn((
-                name,
-                transform,
-                mesh,
-                PhysicsBody(body_handle),
-                PhysicsCollider(collider_handle),
-            ))
-            .id()
+        let handles = physics.map(|physics| {
+            let angle = transform.rotation as f64;
+    
+            let body = RigidBodyBuilder::new(physics.kind)
+                .translation(transform.position)
+                .rotation(angle)
+                .build();
+    
+            let collider = physics
+                .shape
+                .build(transform.scale.as_dvec2(), &mesh)
+                .restitution(physics.restitution)
+                .friction(physics.friction)
+                .density(physics.density)
+                .build();
+    
+            let body_handle = self.bodies.insert(body);
+            let collider_handle =
+                self.colliders
+                    .insert_with_parent(collider, body_handle, &mut self.bodies);
+    
+            (body_handle, collider_handle)
+        });
+    
+        // 2. Spawn the entity once.
+        let mut e = world.spawn((name, transform, mesh));
+    
+        // 3. Attach physics components to it if present.
+        if let Some((body_handle, collider_handle)) = handles {
+            e.insert((PhysicsBody(body_handle), PhysicsCollider(collider_handle)));
+        }
+    
+        e.id()
     }
 }
 

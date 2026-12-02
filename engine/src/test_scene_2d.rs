@@ -16,71 +16,80 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
         },
     ));
 
-    world.spawn((
+    physics.spawn(
+        world,
         Name("Cube".into()),
         Transform2D {
-            position: DVec2::new(0.0, 0.0),
+            position: DVec2::new(10.0, 2.5),
             rotation: 0.0,
             scale: Vec2::ONE,
         },
         Mesh::cube_2d(),
-    ));
+        None,
+    );
 
-    world.spawn((
+    physics.spawn(
+        world,
         Name("Triangle".into()),
         Transform2D {
-            position: DVec2::new(0.0, 2.5),
+            position: DVec2::new(-7.5, 2.5),
             rotation: 0.0,
             scale: Vec2::ONE,
         },
         Mesh::triangle_2d(),
-    ));
+        None,
+    );
 
-    world.spawn((
+    physics.spawn(
+        world,
         Name("Circle".into()),
         Transform2D {
-            position: DVec2::new(2.5, 2.5),
+            position: DVec2::new(7.5, 2.5),
             rotation: 0.0,
             scale: Vec2::ONE,
         },
         Mesh::circle_2d(6, 1.0),
-    ));
-
-    world.spawn((
-        Name("Capsule".into()),
-        Transform2D {
-            position: DVec2::new(-2.5, 1.0),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::capsule_2d(6, 6.0, 1.0),
-    ));
-
-    //
-    // PHYSICS
-    //
+        None,
+    );
+     
+    // Static collider
     physics.spawn(
         world,
-        Name("Another Cube".into()),
+        Name("Floor".into()),
         Transform2D {
             position: DVec2::new(0.0, -2.5),
             rotation: 0.0,
             scale: Vec2::new(100.0, 1.0),
         },
-        Mesh::cube(),
-        Physics::fixed(Shape::CUBE),
+        Mesh::cube_2d(),
+        Some(Physics::fixed(Shape::CUBE)),
     );
 
+    // Can fall
     physics.spawn(
         world,
         Name("Yet Another Cube".into()),
         Transform2D {
-            position: DVec2::new(0.0, 3.0),
+            position: DVec2::new(0.0, 5.0),
             rotation: 0.0,
             scale: Vec2::ONE,
         },
-        Mesh::cube(),
-        Physics::dynamic(Shape::CUBE),
+        Mesh::cube_2d(),
+        Some(Physics::dynamic(Shape::CUBE)),
+    );
+
+    physics.spawn(
+        world,
+        Name("A top cube".into()),
+        Transform2D {
+            position: DVec2::new(0.0, 7.5),
+            rotation: 45.0,
+            scale: Vec2::ONE,
+        },
+        Mesh::cube_2d(),
+        Some(Physics::dynamic(Shape::Cube {
+            half_extents: 1.0
+        })),
     );
 
     physics.spawn(
@@ -91,22 +100,24 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
             rotation: 0.0,
             scale: Vec2::ONE,
         },
-        Mesh::icosphere(3),
-        Physics::dynamic(Shape::SPHERE).restitution(0.8),
+        Mesh::circle_2d(9, 1.0),
+        Some(Physics::dynamic(Shape::Sphere {
+            radius: 1.0
+        }).restitution(0.8)),
     );
 
     physics.spawn(
         world,
-        Name("Capsuleee".into()),
+        Name("Bean".into()),
         Transform2D {
             position: DVec2::new(-2.5, 5.0),
             rotation: 0.0,
             scale: Vec2::ONE,
         },
-        Mesh::capsule(6, 6, 1.0, 2.0),
-        Physics::dynamic(Shape::Capsule {
+        Mesh::capsule_2d(6, 1.0, 2.0),
+        Some(Physics::dynamic(Shape::Capsule {
             radius: 1.0,
             height: 2.0,
-        }),
+        })),
     );
 }

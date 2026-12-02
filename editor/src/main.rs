@@ -315,7 +315,7 @@ fn main() {
 
                 Camera::TwoD(camera) => {
                     camera.position.x -= mdx as f64 * m_sens as f64;
-                    camera.position.y -= mdy as f64 * m_sens as f64;
+                    camera.position.y += mdy as f64 * m_sens as f64;
                 }
             }
         }

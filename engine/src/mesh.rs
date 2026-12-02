@@ -894,70 +894,47 @@ impl Mesh {
     // Capsule2D
     pub fn capsule_2d(segments: i32, radius: f64, height: f64) -> Self {
         let mut verts = Vec::new();
+    
+        // height = full length of the straight cylindrical section
         let half_height = height / 2.0;
     
-        // Top and bottom semicircles
+        // Top semicircle (cap)
         for i in 0..segments {
-            let theta0 = MathUtils::PI * i as f64 / segments as f64;
-            let theta1 = MathUtils::PI * (i + 1) as f64 / segments as f64;
+            let a0 = MathUtils::PI * i as f64 / segments as f64;
+            let a1 = MathUtils::PI * (i + 1) as f64 / segments as f64;
     
-            let p0 = DVec3::new(
-                radius * theta0.cos(),
-                half_height + radius * theta0.sin(),
-                0.0,
-            );
+            let p0 = DVec3::new(radius * a0.cos(), half_height + radius * a0.sin(), 0.0);
+            let p1 = DVec3::new(radius * a1.cos(), half_height + radius * a1.sin(), 0.0);
     
-            let p1 = DVec3::new(
-                radius * theta1.cos(),
-                half_height + radius * theta1.sin(),
-                0.0,
-            );
+            verts.push(v(DVec3::new(0.0, half_height, 0.0), DVec3::Z));
+            verts.push(v(p0, DVec3::Z));
+            verts.push(v(p1, DVec3::Z));
+        }
     
-            let n0 = DVec3::new(theta0.cos(), theta0.sin(), 0.0);
-            let n1 = DVec3::new(theta1.cos(), theta1.sin(), 0.0);
+        // Bottom semicircle (cap)
+        for i in 0..segments {
+            let a0 = MathUtils::PI + MathUtils::PI * i as f64 / segments as f64;
+            let a1 = MathUtils::PI + MathUtils::PI * (i + 1) as f64 / segments as f64;
     
-            // Top
-            verts.push(v(DVec3::new(0.0, half_height, 0.0), DVec3::Y));
-            verts.push(v(p0, n0));
-            verts.push(v(p1, n1));
+            let p0 = DVec3::new(radius * a0.cos(), -half_height + radius * a0.sin(), 0.0);
+            let p1 = DVec3::new(radius * a1.cos(), -half_height + radius * a1.sin(), 0.0);
     
-            // Bottom (mirrored)
-            let b0 = DVec3::new(p0.x, -p0.y, 0.0);
-            let b1 = DVec3::new(p1.x, -p1.y, 0.0);
-    
-            verts.push(v(DVec3::new(0.0, -half_height, 0.0), -DVec3::Y));
-            verts.push(v(b1, -n1));
-            verts.push(v(b0, -n0));
+            verts.push(v(DVec3::new(0.0, -half_height, 0.0), DVec3::Z));
+            verts.push(v(p0, DVec3::Z));
+            verts.push(v(p1, DVec3::Z));
         }
     
         // Straight sides
-        let left_bottom = DVec3::new(-radius, -half_height, 0.0);
-        let right_bottom = DVec3::new(radius, -half_height, 0.0);
-        let left_top = DVec3::new(-radius, half_height, 0.0);
-        let right_top = DVec3::new(radius, half_height, 0.0);
+        let rb = DVec3::new(radius, -half_height, 0.0);
+        let rt = DVec3::new(radius,  half_height, 0.0);
+        let lb = DVec3::new(-radius, -half_height, 0.0);
+        let lt = DVec3::new(-radius,  half_height, 0.0);
     
-        // Right side
-        let right_normal = DVec3::X;
-        verts.push(v(right_bottom, right_normal));
-        verts.push(v(right_top, right_normal));
-        verts.push(v(right_bottom, right_normal));
-    
-        verts.push(v(right_top, right_normal));
-        verts.push(v(right_top, right_normal));
-        verts.push(v(right_bottom, right_normal));
-    
-        // Left side
-        let left_normal = -DVec3::X;
-        verts.push(v(left_bottom, left_normal));
-        verts.push(v(left_bottom, left_normal));
-        verts.push(v(left_top, left_normal));
-    
-        verts.push(v(left_top, left_normal));
-        verts.push(v(left_bottom, left_normal));
-        verts.push(v(left_top, left_normal));
+        verts.push(v(rb, DVec3::Z)); verts.push(v(rt, DVec3::Z)); verts.push(v(lt, DVec3::Z));
+        verts.push(v(rb, DVec3::Z)); verts.push(v(lt, DVec3::Z)); verts.push(v(lb, DVec3::Z));
     
         Self::new(verts)
-    }   
+    } 
 
     // Cube2D
     pub fn cube_2d() -> Self {
