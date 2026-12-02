@@ -16,7 +16,7 @@ enum Renderer {
 }
 
 fn main() {
-    let is_2d = false;
+    let is_2d = true;
     
     let mut engine = Engine::new(is_2d);
     engine.init();
