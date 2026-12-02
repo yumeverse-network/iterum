@@ -3,8 +3,12 @@ pub use iterum_engine::*;
 pub mod tools;
 pub mod ui;
 
-use std::time::Instant;
+use std::{sync::Arc, time::Instant};
 
+use crate::d2::render::renderer::Renderer as Renderer2D;
+use crate::d3::render::renderer::Renderer as Renderer3D;
+
+use crate::d2::render::window::UiEvent as UiEvent2D;
 
 use glam::{DQuat, DVec3};
 use mimalloc::MiMalloc;
@@ -15,18 +19,126 @@ static GLOBAL: MiMalloc = MiMalloc;
 
 use crate::{
     input::{Action, Binding, Key, MouseButton},
-    d3::render::window::Win,
+    d2::render::window::Win,
 };
 
+enum Renderer {
+    TwoD(Renderer2D),
+    ThreeD(Renderer3D),
+}
+
+impl Renderer {
+    fn resize(&mut self, width: u32, height: u32) {
+        match self {
+            Self::TwoD(r) => r.resize(width, height),
+            Self::ThreeD(r) => r.resize(width, height),
+        }
+    }
+
+    fn set_viewport_size(&mut self, size: [u32; 2]) {
+        match self {
+            Self::TwoD(r) => r.set_viewport_size(size),
+            Self::ThreeD(r) => r.set_viewport_size(size),
+        }
+    }
+
+    fn render_scene(&mut self, engine: &mut Engine, selected: Option<bevy_ecs::entity::Entity>) {
+        match self {
+            Self::TwoD(r) => r.render_scene(engine, selected),
+            Self::ThreeD(r) => r.render_scene(engine, selected),
+        }
+    }
+
+    fn surface(&self) -> &wgpu::Surface<'static> {
+        match self {
+            Self::TwoD(r) => r.surface(),
+            Self::ThreeD(r) => r.surface(),
+        }
+    }
+
+    fn device(&self) -> &wgpu::Device {
+        match self {
+            Self::TwoD(r) => r.device(),
+            Self::ThreeD(r) => r.device(),
+        }
+    }
+
+    fn queue(&self) -> &wgpu::Queue {
+        match self {
+            Self::TwoD(r) => r.queue(),
+            Self::ThreeD(r) => r.queue(),
+        }
+    }
+
+    fn viewport_view(&self) -> &wgpu::TextureView {
+        match self {
+            Self::TwoD(r) => r.viewport_view(),
+            Self::ThreeD(r) => r.viewport_view(),
+        }
+    }
+
+    fn viewport_tex_id(&self) -> imgui::TextureId {
+        match self {
+            Self::TwoD(r) => r.viewport_tex_id(),
+            Self::ThreeD(r) => r.viewport_tex_id(),
+        }
+    }
+
+    fn surface_format(&self) -> wgpu::TextureFormat {
+        match self {
+            Self::TwoD(r) => r.surface_config().format,
+            Self::ThreeD(r) => r.surface_config().format,
+        }
+    }
+
+    fn present(&self, frame: wgpu::SurfaceTexture) {
+        self.queue().present(frame);
+    }
+}
+
 fn main() {
-    let mut engine = Engine::new(true); // True = 2D
+    let is_2d = true;
+    
+    let mut engine = Engine::new(is_2d);
     let mut assets = asset_manager::AssetManager::new();
     let logger = console::Console::new();
     let math = emath::EMath::new();
     let mut fps = fps::FpsCounter::new();
     let mut event_loop = EventLoop::new().unwrap();
     let mut winman = Win::new();
-    let mut renderer = d3::render::renderer::Renderer::new();
+    
+    winman.update(&mut event_loop);
+    
+    let Some(window) = winman.window.as_ref() else {
+        return;
+    };
+    
+    let mut renderer = if is_2d {
+        let mut r = Renderer2D::new();
+    
+        if let Err(error) = pollster::block_on(r.init(
+            Arc::clone(window),
+            event_loop.owned_display_handle(),
+        )) {
+            eprintln!("renderer initialization failed: {error:#}");
+            return;
+        }
+    
+        Renderer::TwoD(r)
+    } else {
+        let mut r = Renderer3D::new();
+    
+        if let Err(error) = pollster::block_on(r.init(
+            Arc::clone(window),
+            event_loop.owned_display_handle(),
+        )) {
+            eprintln!("renderer initialization failed: {error:#}");
+            return;
+        }
+    
+        Renderer::ThreeD(r)
+    };
+    
     let mut player = player::Player3D::new();
     let mut eui = ui::editor::EditorUi::new();
 
@@ -61,20 +173,10 @@ fn main() {
     let mut imgui = imgui::Context::create();
     imgui.set_ini_filename(None);
 
-    winman.update(&mut event_loop);
-    if let Err(error) =
-        pollster::block_on(renderer.init(
-            std::sync::Arc::clone(winman.window.as_ref().unwrap()),
-            event_loop.owned_display_handle(),
-        ))
-    {
-        eprintln!("renderer initialization failed: {error:#}");
-        return;
-    }
     let mut ui_renderer = ui::wgpu_renderer::UiRenderer::new(
         renderer.device(),
         renderer.queue(),
-        renderer.surface_config().format,
+        renderer.surface_format(),
         &mut imgui,
         renderer.viewport_view(),
     );
@@ -131,7 +233,6 @@ fn main() {
 
         // WINDOW / INPUT EVENTS
         if winman.resized {
-            renderer.request_swapchain_recreation();
             let size = winman.window.as_ref().unwrap().inner_size();
             renderer.resize(size.width, size.height);
             winman.resized = false;
@@ -139,21 +240,15 @@ fn main() {
 
         {
             let io = imgui.io_mut();
+        
             for ev in winman.ui_events.drain(..) {
                 match ev {
-                    d3::render::window::UiEvent::MousePos(p) => io.add_mouse_pos_event(p),
-                    d3::render::window::UiEvent::MouseButton(b, down) => {
-                        io.add_mouse_button_event(b, down)
-                    }
-                    d3::render::window::UiEvent::Wheel(w) => io.add_mouse_wheel_event(w),
-                    d3::render::window::UiEvent::Key(k, down) => io.add_key_event(k, down),
-                    d3::render::window::UiEvent::Char(c) => io.add_input_character(c),
-                    d3::render::window::UiEvent::Mods {
-                        ctrl,
-                        shift,
-                        alt,
-                        sup,
-                    } => {
+                    UiEvent2D::MousePos(p) => io.add_mouse_pos_event(p),
+                    UiEvent2D::MouseButton(b, down) => io.add_mouse_button_event(b, down),
+                    UiEvent2D::Wheel(w) => io.add_mouse_wheel_event(w),
+                    UiEvent2D::Key(k, down) => io.add_key_event(k, down),
+                    UiEvent2D::Char(c) => io.add_input_character(c),
+                    UiEvent2D::Mods { ctrl, shift, alt, sup } => {
                         io.add_key_event(imgui::Key::ModCtrl, ctrl);
                         io.add_key_event(imgui::Key::ModShift, shift);
                         io.add_key_event(imgui::Key::ModAlt, alt);
@@ -176,7 +271,8 @@ fn main() {
         }
 
         let [mdx, mdy] = winman.input.mouse_delta();
-        let m_sens = 0.02;
+
+        let m_sens = if is_2d {0.04} else {0.02};
 
         if eui.hovering_viewport
             && winman
@@ -219,7 +315,7 @@ fn main() {
 
                 Camera::TwoD(camera) => {
                     camera.position.x -= mdx as f64 * m_sens as f64;
-                    camera.position.y += mdy as f64 * m_sens as f64;
+                    camera.position.y -= mdy as f64 * m_sens as f64;
                 }
             }
         }
@@ -265,7 +361,7 @@ fn main() {
         eui.draw(&ui, &mut engine, &mut player, &fps);
         renderer.set_viewport_size([
             (eui.viewport_size[0] as f32 * framebuffer_scale).round() as u32,
-            (eui.viewport_size[1] as f32 * framebuffer_scale).round() as u32,
+            (eui.viewport_size[1] as f32* framebuffer_scale).round() as u32,
         ]);
         let draw_data = imgui.render();
 
@@ -274,18 +370,24 @@ fn main() {
         let frame = match renderer.surface().get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
+        
             wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
                 renderer.resize(size.width, size.height);
                 continue;
             }
-            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => continue,
+        
+            wgpu::CurrentSurfaceTexture::Timeout
+            | wgpu::CurrentSurfaceTexture::Occluded => continue,
+        
             wgpu::CurrentSurfaceTexture::Validation => {
                 engine.quit();
                 break;
             }
         };
         let surface_view = frame.texture.create_view(&Default::default());
+        
         ui_renderer.update_viewport(renderer.device(), renderer.viewport_view());
+        
         ui_renderer.render(
             renderer.device(),
             renderer.queue(),
@@ -293,7 +395,8 @@ fn main() {
             &surface_view,
             [size.width, size.height],
         );
-        renderer.queue().present(frame);
+        
+        renderer.present(frame);
 
         fps.update();
         engine.limit_fps(frame_start);

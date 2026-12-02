@@ -176,12 +176,12 @@ impl Mesh {
                 &mut workspace,
             )?;
         
-            println!(
+            /*println!(
                 "LOD divisor {divisor}: target {} triangles, actual {} triangles, error {}",
                 target_index_count / 3,
                 result.indices.len() / 3,
                 result.error,
-            );
+            );*/
 
             let prev_len = self.lods.last().map(|l| l.indices.len()).unwrap_or(self.indices.len());
             if result.indices.len() >= prev_len {
@@ -888,6 +888,114 @@ impl Mesh {
             }
         }
 
+        Self::new(verts)
+    }
+
+    // Capsule2D
+    pub fn capsule_2d(segments: i32, radius: f64, height: f64) -> Self {
+        let mut verts = Vec::new();
+        let half_height = height / 2.0;
+    
+        // Top and bottom semicircles
+        for i in 0..segments {
+            let theta0 = MathUtils::PI * i as f64 / segments as f64;
+            let theta1 = MathUtils::PI * (i + 1) as f64 / segments as f64;
+    
+            let p0 = DVec3::new(
+                radius * theta0.cos(),
+                half_height + radius * theta0.sin(),
+                0.0,
+            );
+    
+            let p1 = DVec3::new(
+                radius * theta1.cos(),
+                half_height + radius * theta1.sin(),
+                0.0,
+            );
+    
+            let n0 = DVec3::new(theta0.cos(), theta0.sin(), 0.0);
+            let n1 = DVec3::new(theta1.cos(), theta1.sin(), 0.0);
+    
+            // Top
+            verts.push(v(DVec3::new(0.0, half_height, 0.0), DVec3::Y));
+            verts.push(v(p0, n0));
+            verts.push(v(p1, n1));
+    
+            // Bottom (mirrored)
+            let b0 = DVec3::new(p0.x, -p0.y, 0.0);
+            let b1 = DVec3::new(p1.x, -p1.y, 0.0);
+    
+            verts.push(v(DVec3::new(0.0, -half_height, 0.0), -DVec3::Y));
+            verts.push(v(b1, -n1));
+            verts.push(v(b0, -n0));
+        }
+    
+        // Straight sides
+        let left_bottom = DVec3::new(-radius, -half_height, 0.0);
+        let right_bottom = DVec3::new(radius, -half_height, 0.0);
+        let left_top = DVec3::new(-radius, half_height, 0.0);
+        let right_top = DVec3::new(radius, half_height, 0.0);
+    
+        // Right side
+        let right_normal = DVec3::X;
+        verts.push(v(right_bottom, right_normal));
+        verts.push(v(right_top, right_normal));
+        verts.push(v(right_bottom, right_normal));
+    
+        verts.push(v(right_top, right_normal));
+        verts.push(v(right_top, right_normal));
+        verts.push(v(right_bottom, right_normal));
+    
+        // Left side
+        let left_normal = -DVec3::X;
+        verts.push(v(left_bottom, left_normal));
+        verts.push(v(left_bottom, left_normal));
+        verts.push(v(left_top, left_normal));
+    
+        verts.push(v(left_top, left_normal));
+        verts.push(v(left_bottom, left_normal));
+        verts.push(v(left_top, left_normal));
+    
+        Self::new(verts)
+    }   
+
+    // Cube2D
+    pub fn cube_2d() -> Self {
+        Self::new(vec![
+            v(DVec3::new(-1.0, -1.0, 0.0), DVec3::Z),
+            v(DVec3::new(1.0, -1.0, 0.0), DVec3::Z),
+            v(DVec3::new(1.0, 1.0, 0.0), DVec3::Z),
+            v(DVec3::new(-1.0, -1.0, 0.0), DVec3::Z),
+            v(DVec3::new(1.0, 1.0, 0.0), DVec3::Z),
+            v(DVec3::new(-1.0, 1.0, 0.0), DVec3::Z),
+        ])
+    }
+
+    // Triangle2D
+    pub fn triangle_2d() -> Self {
+        Self::new(vec![
+            v(DVec3::new(-1.0, -1.0, 0.0), DVec3::Z),
+            v(DVec3::new(1.0, -1.0, 0.0), DVec3::Z),
+            v(DVec3::new(0.0, 1.0, 0.0), DVec3::Z),
+        ])
+    }
+
+    // Circle2D
+    pub fn circle_2d(segments: i32, radius: f64) -> Self {
+        let mut verts = Vec::new();
+    
+        for i in 0..segments {
+            let theta0 = 2.0 * MathUtils::PI * i as f64 / segments as f64;
+            let theta1 = 2.0 * MathUtils::PI * (i + 1) as f64 / segments as f64;
+    
+            let p0 = DVec3::new(radius * theta0.cos(), radius * theta0.sin(), 0.0);
+            let p1 = DVec3::new(radius * theta1.cos(), radius * theta1.sin(), 0.0);
+    
+            verts.push(v(DVec3::ZERO, DVec3::Z));
+            verts.push(v(p0, DVec3::Z));
+            verts.push(v(p1, DVec3::Z));
+        }
+    
         Self::new(verts)
     }
 }

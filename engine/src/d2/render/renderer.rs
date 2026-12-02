@@ -574,10 +574,14 @@ impl Renderer {
         };
         let w = self.viewport_extent[0] as f32;
         let h = self.viewport_extent[1] as f32;
-        let left = -w * 0.5;
-        let right = w * 0.5;
-        let bottom = h * 0.5;
-        let top = -h * 0.5;
+
+        let view_height = 20.0 / camera.zoom;
+        let view_width = view_height * (w / h);
+        
+        let left = -view_width * 0.5;
+        let right = view_width * 0.5;
+        let bottom = view_height * 0.5;
+        let top = -view_height * 0.5;
         let view_proj = glam::camera::rh::proj::directx::orthographic(
             left,
             right,

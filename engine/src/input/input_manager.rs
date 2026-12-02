@@ -65,8 +65,11 @@ impl InputManager {
                 position,
                 delta,
             } => {
-                self.current
-                    .set_mouse_motion(*position, *delta);
+                let old = self.current.mouse_delta();
+                self.current.set_mouse_motion(
+                    *position,
+                    [old[0] + delta[0], old[1] + delta[1]],
+                );
             }
 
             InputEvent::ControllerButton {

@@ -15,17 +15,6 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
             sky_bottom: Vec3::new(0.45, 0.65, 0.95),
         },
     ));
-    
-    // Spawn planet
-    world.spawn((
-        Name("Planet".into()),
-        Transform2D {
-            position: DVec2::new(0.0, 0.0),
-            rotation: 0.0,
-            scale: Vec2::splat(0.5),
-        },
-        Mesh::icosphere(3), // 9
-    ));
 
     world.spawn((
         Name("Cube".into()),
@@ -34,27 +23,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
             rotation: 0.0,
             scale: Vec2::ONE,
         },
-        Mesh::cube(),
-    ));
-
-    world.spawn((
-        Name("Icosphere".into()),
-        Transform2D {
-            position: DVec2::new(2.5, 0.0),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::icosphere(3),
-    ));
-
-    world.spawn((
-        Name("Plane".into()),
-        Transform2D {
-            position: DVec2::new(5.0, 0.0),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::plane(),
+        Mesh::cube_2d(),
     ));
 
     world.spawn((
@@ -64,7 +33,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
             rotation: 0.0,
             scale: Vec2::ONE,
         },
-        Mesh::triangle(),
+        Mesh::triangle_2d(),
     ));
 
     world.spawn((
@@ -74,87 +43,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
             rotation: 0.0,
             scale: Vec2::ONE,
         },
-        Mesh::circle(6, 1.0),
-    ));
-
-    world.spawn((
-        Name("Cylinder".into()),
-        Transform2D {
-            position: DVec2::new(5.0, 2.5),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::cylinder(6, 1.0, 1.0),
-    ));
-
-    world.spawn((
-        Name("Tube".into()),
-        Transform2D {
-            position: DVec2::new(0.0, 5.0),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::tube(6, 1.0, 1.0, 0.2),
-    ));
-
-    world.spawn((
-        Name("Disc".into()),
-        Transform2D {
-            position: DVec2::new(2.5, 5.0),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::disc(6, 1.0),
-    ));
-
-    world.spawn((
-        Name("Cone".into()),
-        Transform2D {
-            position: DVec2::new(5.0, 5.0),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::cone(6, 1.0),
-    ));
-
-    world.spawn((
-        Name("Prism".into()),
-        Transform2D {
-            position: DVec2::new(0.0, 7.5),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::prism(1.0),
-    ));
-
-    world.spawn((
-        Name("Pyramid".into()),
-        Transform2D {
-            position: DVec2::new(2.5, 7.5),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::pyramid(),
-    ));
-
-    world.spawn((
-        Name("UV Sphere".into()),
-        Transform2D {
-            position: DVec2::new(5.0, 7.5),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::uv_sphere(6, 6, 1.0),
-    ));
-
-    world.spawn((
-        Name("Hemisphere".into()),
-        Transform2D {
-            position: DVec2::new(0.0, 10.0),
-            rotation: 0.0,
-            scale: Vec2::ONE,
-        },
-        Mesh::hemisphere(6, 6, 1.0),
+        Mesh::circle_2d(6, 1.0),
     ));
 
     world.spawn((
@@ -164,17 +53,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
             rotation: 0.0,
             scale: Vec2::ONE,
         },
-        Mesh::capsule(6, 6, 1.0, 2.0),
-    ));
-
-    world.spawn((
-        Name("Another Cube".into()),
-        Transform2D {
-            position: DVec2::new(0.0, -2.5),
-            rotation: 0.0,
-            scale: Vec2::new(100.0, 1.0),
-        },
-        Mesh::cube(),
+        Mesh::capsule_2d(6, 6.0, 1.0),
     ));
 
     //
