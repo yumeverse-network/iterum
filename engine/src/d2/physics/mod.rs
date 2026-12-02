@@ -11,13 +11,13 @@ pub const FIXED_DT: f64 = 1.0 / 60.0;
 
 #[derive(Clone, Debug)]
 pub enum Shape {
-    Cube { half_extents: f64 },
+    Cube { half_extents: DVec2 },
     Sphere { radius: f64 },
     Capsule { radius: f64, height: f64 },
 }
 
 impl Shape {
-    pub const CUBE: Shape = Shape::Cube { half_extents: 1.0 };
+    pub const CUBE: Shape = Shape::Cube { half_extents: DVec2::ONE };
     pub const SPHERE: Shape = Shape::Sphere { radius: 1.0 };
     pub const BEAN: Shape = Shape::Capsule { radius: 1.0, height: 2.0 };
 
@@ -155,10 +155,8 @@ impl PhysicsWorld {
             (body_handle, collider_handle)
         });
     
-        // 2. Spawn the entity once.
         let mut e = world.spawn((name, transform, mesh));
     
-        // 3. Attach physics components to it if present.
         if let Some((body_handle, collider_handle)) = handles {
             e.insert((PhysicsBody(body_handle), PhysicsCollider(collider_handle)));
         }

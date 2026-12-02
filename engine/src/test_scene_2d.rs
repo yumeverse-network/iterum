@@ -88,7 +88,7 @@ pub fn spawn(world: &mut World, physics: &mut PhysicsWorld) {
         },
         Mesh::cube_2d(),
         Some(Physics::dynamic(Shape::Cube {
-            half_extents: 1.0
+            half_extents: DVec2::ONE
         })),
     );
 

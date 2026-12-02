@@ -155,37 +155,39 @@ impl PhysicsWorld {
         name: Name,
         transform: Transform3D,
         mesh: Mesh,
-        physics: Physics,
+        physics: Option<Physics>,
     ) -> Entity {
-        let axis_angle = transform.rotation.to_scaled_axis().as_dvec3();
+        let handles = physics.map(|physics| {
+            let axis_angle = transform.rotation.to_scaled_axis().as_dvec3();
+    
+            let body = RigidBodyBuilder::new(physics.kind)
+                .translation(transform.position)
+                .rotation(axis_angle)
+                .build();
+    
+            let collider = physics
+                .shape
+                .build(transform.scale.as_dvec3(), &mesh)
+                .restitution(physics.restitution)
+                .friction(physics.friction)
+                .density(physics.density)
+                .build();
+    
+            let body_handle = self.bodies.insert(body);
+            let collider_handle =
+                self.colliders
+                    .insert_with_parent(collider, body_handle, &mut self.bodies);
 
-        let body = RigidBodyBuilder::new(physics.kind)
-            .translation(transform.position)
-            .rotation(axis_angle)
-            .build();
+            (body_handle, collider_handle)
+        });
 
-        let collider = physics
-            .shape
-            .build(transform.scale.as_dvec3(), &mesh)
-            .restitution(physics.restitution)
-            .friction(physics.friction)
-            .density(physics.density)
-            .build();
+        let mut e = world.spawn((name, transform, mesh));
 
-        let body_handle = self.bodies.insert(body);
-        let collider_handle =
-            self.colliders
-                .insert_with_parent(collider, body_handle, &mut self.bodies);
+        if let Some((body_handle, collider_handle)) = handles {
+            e.insert((PhysicsBody(body_handle), PhysicsCollider(collider_handle)));
+        }
 
-        world
-            .spawn((
-                name,
-                transform,
-                mesh,
-                PhysicsBody(body_handle),
-                PhysicsCollider(collider_handle),
-            ))
-            .id()
+        e.id()
     }
 }
 
