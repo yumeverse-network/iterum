@@ -178,7 +178,7 @@ fn main() {
     apply(&mut imgui);
     imgui.fonts().add_font(&[
         imgui::FontSource::TtfData {
-            data: include_bytes!("../../engine/src/core/assets/fonts/extras/ttf/Inter-Regular.ttf"),
+            data: include_bytes!("../../engine/src/core/assets/fonts/inter/Inter-Regular.ttf"),
             size_pixels: 14.0,
             config: Some(imgui::FontConfig {
                 oversample_h: 3,
