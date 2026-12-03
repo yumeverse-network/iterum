@@ -3,9 +3,11 @@ pub use iterum_engine::*;
 
 pub mod tools;
 pub mod ui;
+pub mod theme;
 
 use std::{sync::Arc, time::Instant};
 
+use crate::theme::apply;
 use crate::{d2::render::renderer::Renderer as Renderer2D, tools::editor_fn::open_scene};
 use crate::d3::render::renderer::Renderer as Renderer3D;
 
@@ -173,6 +175,18 @@ fn main() {
     let (_w, _h, _pixels) = engine.load_image(EXAMPLE_IMG);
 
     let mut imgui = imgui::Context::create();
+    apply(&mut imgui);
+    imgui.fonts().add_font(&[
+        imgui::FontSource::TtfData {
+            data: include_bytes!("../../engine/src/core/assets/fonts/extras/ttf/Inter-Regular.ttf"),
+            size_pixels: 14.0,
+            config: Some(imgui::FontConfig {
+                oversample_h: 3,
+                oversample_v: 2,
+                ..Default::default()
+            }),
+        },
+    ]);
     imgui.set_ini_filename(None);
 
     let mut ui_renderer = ui::wgpu_renderer::UiRenderer::new(

@@ -248,6 +248,7 @@ impl Renderer {
                 window_size.height.max(1),
             )
             .ok_or_else(|| anyhow::anyhow!("the selected adapter cannot present to this window"))?;
+        println!("Selected surface format: {:?}", format);
         surface_config.format = format;
         surface_config.present_mode = present_mode;
 
