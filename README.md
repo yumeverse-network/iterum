@@ -32,9 +32,9 @@ Please see `LICENSE` for more detail.
 - [X] Basic Object Shapes
 - [ ] Basic Object Collision (default on)
 - [ ] Asset Previews (Considering)
-- [ ] Console Log
+- [X] Console Log
 - [ ] Multiplayer Editing (Considering)
-- [ ] Render / Frame Graph (frame time, FPS, latency, Memory usage in RAM and VRAM)
+- [X] Render / Frame Graph (frame time, FPS, latency, Memory usage in RAM and VRAM)
 
 ### Nodes
 
@@ -63,7 +63,7 @@ Please see `LICENSE` for more detail.
   - [ ] Input
   - [ ] Slider
 
-### Graphics
+### 3D Graphics
 
 - [ ] Realtime Shadows / Lighting
 - [ ] Cell Shading
@@ -131,9 +131,9 @@ Please see `LICENSE` for more detail.
 
 ### Platforms
 
-- [ ] Windows x86_64 (Broken)
+- [ ] Windows x86_64 (Untested)
 - [X] Linux x86_64
-- [ ] Linux Arm64 (Not Tested)
+- [ ] Linux Arm64 (Untested)
 - [X] macOS
 
 ## Installation
