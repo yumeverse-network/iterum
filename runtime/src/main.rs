@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use iterum_engine::{
-    d3::render::{renderer::Renderer as Renderer3D},
-    d2::render::{renderer::Renderer as Renderer2D, window::Win},
-    Engine,
+    Engine, core::{window::Win, scene::scene_manager}, d2::render::{renderer::Renderer as Renderer2D}, d3::render::renderer::Renderer as Renderer3D,
 };
 use winit::{
     event_loop::{ControlFlow, EventLoop},
@@ -20,7 +18,8 @@ fn main() {
     
     let mut engine = Engine::new(is_2d);
     engine.init();
-    engine.init_world();
+
+    scene_manager::load(&mut engine, ".test/scene2d.ron").unwrap();
 
     let mut event_loop = EventLoop::new().unwrap();
     event_loop.set_control_flow(ControlFlow::Poll);

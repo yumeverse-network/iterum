@@ -1,14 +1,15 @@
 use bevy_ecs::prelude::*;
 use glam::{DVec3, DVec2, Vec3, Vec2, Quat};
+use serde::{Deserialize, Serialize};
 
-#[derive(Component)]
+#[derive(Component, Clone, Serialize, Deserialize)]
 pub struct Transform3D {
     pub position: DVec3,
     pub rotation: Quat,
     pub scale: Vec3,
 }
 
-#[derive(Component)]
+#[derive(Component, Clone, Serialize, Deserialize)]
 pub struct Transform2D {
     pub position: DVec2,
     pub rotation: f32,

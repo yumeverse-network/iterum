@@ -2,9 +2,14 @@ use chrono::Local;
 use std::fmt;
 use std::sync::{Mutex, OnceLock};
 
-pub static CONSOLE_LINES: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+pub struct ConsoleLine {
+    pub text: String,
+    pub color: [f32; 4],
+}
 
-pub fn console_lines() -> &'static Mutex<Vec<String>> {
+pub static CONSOLE_LINES: OnceLock<Mutex<Vec<ConsoleLine>>> = OnceLock::new();
+
+pub fn console_lines() -> &'static Mutex<Vec<ConsoleLine>> {
     CONSOLE_LINES.get_or_init(|| Mutex::new(Vec::new()))
 }
 
@@ -25,10 +30,23 @@ impl Console {
 
     fn push(&self, color: &str, prefix: &str, msg: &str) {
         let line = format!("{} {}: {}", Timestamp, prefix, msg);
+        
         if SKIP.iter().any(|s| line.contains(s)) { return; }
+        
         println!("\x1b[{}m{}\x1b[0m", color, line);
+
+        let color = match prefix {
+            "Info" => [0.85, 0.85, 0.85, 1.0],
+            "System" => [1.0, 1.0, 1.0, 1.0],
+            "Debug" => [1.0, 0.8, 0.3, 1.0],
+            "Error" => [1.0, 0.3, 0.3, 1.0],
+            "Warning" => [1.0, 0.65, 0.2, 1.0],
+            _ => [1.0, 1.0, 1.0, 1.0],
+        };
+        
         let mut v = console_lines().lock().unwrap();
-        v.push(line);
+        v.push(ConsoleLine { text: line, color: color });
+        
         if v.len() > 5000 { v.remove(0); }
     }
 

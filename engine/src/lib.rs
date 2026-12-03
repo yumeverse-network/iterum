@@ -12,6 +12,7 @@ pub mod d2;
 pub mod player; // Needs rewrite and rename
 pub mod profiler;
 pub mod transform;
+pub mod core;
 
 pub mod test_scene;
 pub mod test_scene_2d;
@@ -83,7 +84,7 @@ impl Engine {
             running: true,
             camera,
             world: World::new(),
-            frame_limit: FrameLimit::_Capped(0),
+            frame_limit: FrameLimit::_Capped(60),
             delta_time: Duration::ZERO,
             last_frame: Instant::now(),
             _on_update: None,
@@ -107,35 +108,6 @@ impl Engine {
         }
     }
 
-    pub fn init_world(&mut self) {
-        match self.camera {
-            Camera::TwoD(_) => self.load_scene("test2d"),
-            Camera::ThreeD(_) => self.load_scene("test"),
-        }
-    }
-
-    pub fn load_scene(&mut self, name: &str) {
-        self.world.clear_entities();
-        self.physics_accumulator = 0.0;
-
-        match name {
-            "test" => {
-                let mut physics = PhysicsWorld3D::new();
-                test_scene::spawn(&mut self.world, &mut physics);
-                self.physics_world = PhysicsWorld::ThreeD(physics);
-            }
-            "test2d" => {
-                let mut physics = PhysicsWorld2D::new();
-                test_scene_2d::spawn(&mut self.world, &mut physics);
-                self.physics_world = PhysicsWorld::TwoD(physics);
-            }
-            other => self.logger.log_system(&format!("Unknown scene: {other}")),
-        }
-
-        self.logger
-            .log_system(&format!("Entities: {}", self.world.entities().len()));
-    }
-
     pub fn init(&self) {
         let ver = option_env!("CARGO_PKG_VERSION").unwrap_or("Unknown");
 
@@ -149,6 +121,7 @@ impl Engine {
     }
 
     pub fn quit(&mut self) {
+        self.logger.log_system("Exiting...");
         self.running = false;
     }
 

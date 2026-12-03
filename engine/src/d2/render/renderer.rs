@@ -52,10 +52,14 @@ struct MeshGpu {
     index_count: u32,
 }
 
+struct ModelGpu {
+    buffer: wgpu::Buffer,
+    bind_group: wgpu::BindGroup,
+}
+
 struct DrawItem {
     entity: Entity,
     mesh_id: u64,
-    bind_group: wgpu::BindGroup,
 }
 
 pub struct Renderer {
@@ -78,6 +82,8 @@ pub struct Renderer {
     viewport_extent: [u32; 2],
     viewport_size_dirty: bool,
     meshes: HashMap<u64, MeshGpu>,
+    draw_items: Vec<DrawItem>,
+    model_resources: HashMap<Entity, ModelGpu>,
 }
 
 impl Renderer {
@@ -102,6 +108,8 @@ impl Renderer {
             viewport_extent: [1, 1],
             viewport_size_dirty: true,
             meshes: HashMap::new(),
+            draw_items: Vec::with_capacity(1024),
+            model_resources: HashMap::new(),
         }
     }
 
@@ -226,10 +234,12 @@ impl Renderer {
             .copied()
             .find(|format| format.is_srgb())
             .unwrap_or(caps.formats[0]);
-        let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Fifo) {
-            wgpu::PresentMode::Fifo
+        let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Immediate) {
+            wgpu::PresentMode::Immediate
+        } else if caps.present_modes.contains(&wgpu::PresentMode::Mailbox) {
+            wgpu::PresentMode::Mailbox
         } else {
-            caps.present_modes[0]
+            wgpu::PresentMode::Fifo
         };
         let mut surface_config = surface
             .get_default_config(
@@ -614,7 +624,7 @@ impl Renderer {
             .iter(&engine.world)
             .next()
             .map(|sky| (sky.sky_top + sky.sky_bottom) * 0.5)
-            .unwrap_or(Vec3::new(0.05, 0.15, 0.35));
+            .unwrap_or(Vec3::new(0.2, 0.2, 0.225));
         let space = engine
             .world
             .query::<&GlobalSpace>()
@@ -647,7 +657,8 @@ impl Renderer {
             }
         }
 
-        let mut draw_items = Vec::new();
+        self.draw_items.clear();
+
         for (entity, transform, mesh, star) in engine
             .world
             .query::<(Entity, &Transform2D, &Mesh, Option<&Star>)>()
@@ -671,25 +682,40 @@ impl Renderer {
                     .map(|star| [star.color.x, star.color.y, star.color.z, 1.0])
                     .unwrap_or([0.0; 4]),
             };
-            let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("model-uniform"),
-                contents: bytemuck::bytes_of(&uniform),
-                usage: wgpu::BufferUsages::UNIFORM,
+            let model_layout = self.model_bind_group_layout.as_ref().unwrap();
+            let model_gpu = self.model_resources.entry(entity).or_insert_with(|| {
+                let buffer = device.create_buffer_init(
+                    &wgpu::util::BufferInitDescriptor {
+                        label: Some("model-uniform"),
+                        contents: bytemuck::bytes_of(&uniform),
+                        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                    },
+                );
+                let bind_group = device.create_bind_group(
+                    &wgpu::BindGroupDescriptor {
+                        label: Some("model-bind-group"),
+                        layout: model_layout,
+                        entries: &[wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: buffer.as_entire_binding(),
+                        }],
+                    },
+                );
+                ModelGpu { buffer, bind_group }
             });
-            let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("model-bind-group"),
-                layout: self.model_bind_group_layout.as_ref().unwrap(),
-                entries: &[wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: buffer.as_entire_binding(),
-                }],
-            });
-            draw_items.push(DrawItem {
+            queue.write_buffer(
+                &model_gpu.buffer,
+                0,
+                bytemuck::bytes_of(&uniform),
+            );
+            self.draw_items.push(DrawItem {
                 entity,
                 mesh_id: mesh.id,
-                bind_group,
             });
         }
+
+        self.model_resources
+            .retain(|entity, _| engine.world.get_entity(*entity).is_ok());
 
         let color_view = self.viewport_view.as_ref().unwrap();
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -718,21 +744,23 @@ impl Renderer {
             pass.set_pipeline(self.scene_pipeline.as_ref().unwrap());
             pass.set_bind_group(0, self.scene_bind_group.as_ref().unwrap(), &[]);
 
-            for item in &draw_items {
+            for item in &self.draw_items {
                 let gpu_mesh = self.meshes.get(&item.mesh_id).unwrap();
-                pass.set_bind_group(1, &item.bind_group, &[]);
+                let model_gpu = self.model_resources.get(&item.entity).unwrap();
+                pass.set_bind_group(1, &model_gpu.bind_group, &[]);
                 pass.set_vertex_buffer(0, gpu_mesh.vertex.slice(..));
                 pass.set_index_buffer(gpu_mesh.index.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..gpu_mesh.index_count, 0, 0..1);
             }
-            if let Some(item) = draw_items
+            if let Some(item) = self.draw_items
                 .iter()
                 .find(|item| Some(item.entity) == selected_entity)
             {
                 let mesh = self.meshes.get(&item.mesh_id).unwrap();
                 pass.set_pipeline(self.outline_pipeline.as_ref().unwrap());
                 pass.set_bind_group(0, self.scene_bind_group.as_ref().unwrap(), &[]);
-                pass.set_bind_group(1, &item.bind_group, &[]);
+                let model_gpu = self.model_resources.get(&item.entity).unwrap();
+                pass.set_bind_group(1, &model_gpu.bind_group, &[]);
                 pass.set_vertex_buffer(0, mesh.vertex.slice(..));
                 pass.set_index_buffer(mesh.index.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..mesh.index_count, 0, 0..1);

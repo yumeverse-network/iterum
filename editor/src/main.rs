@@ -1,3 +1,4 @@
+use iterum_engine::core::scene::scene_manager;
 pub use iterum_engine::*;
 
 pub mod tools;
@@ -5,10 +6,10 @@ pub mod ui;
 
 use std::{sync::Arc, time::Instant};
 
-use crate::d2::render::renderer::Renderer as Renderer2D;
+use crate::{d2::render::renderer::Renderer as Renderer2D, tools::editor_fn::open_scene};
 use crate::d3::render::renderer::Renderer as Renderer3D;
 
-use crate::d2::render::window::UiEvent as UiEvent2D;
+use crate::core::window::UiEvent as UiEvent;
 
 use glam::{DQuat, DVec3};
 use mimalloc::MiMalloc;
@@ -19,7 +20,7 @@ static GLOBAL: MiMalloc = MiMalloc;
 
 use crate::{
     input::{Action, Binding, Key, MouseButton},
-    d2::render::window::Win,
+    core::window::Win,
 };
 
 enum Renderer {
@@ -145,7 +146,8 @@ fn main() {
     event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
 
     engine.init();
-    engine.init_world();
+    
+    scene_manager::load(&mut engine, ".test/scene2d.ron").unwrap();
 
     logger.log("Helloooo");
 
@@ -226,7 +228,6 @@ fn main() {
         winman.input.begin_frame();
 
         if let PumpStatus::Exit(_) = winman.update(&mut event_loop) {
-            logger.log_system("Exiting...");
             engine.quit();
             break;
         }
@@ -243,12 +244,12 @@ fn main() {
         
             for ev in winman.ui_events.drain(..) {
                 match ev {
-                    UiEvent2D::MousePos(p) => io.add_mouse_pos_event(p),
-                    UiEvent2D::MouseButton(b, down) => io.add_mouse_button_event(b, down),
-                    UiEvent2D::Wheel(w) => io.add_mouse_wheel_event(w),
-                    UiEvent2D::Key(k, down) => io.add_key_event(k, down),
-                    UiEvent2D::Char(c) => io.add_input_character(c),
-                    UiEvent2D::Mods { ctrl, shift, alt, sup } => {
+                    UiEvent::MousePos(p) => io.add_mouse_pos_event(p),
+                    UiEvent::MouseButton(b, down) => io.add_mouse_button_event(b, down),
+                    UiEvent::Wheel(w) => io.add_mouse_wheel_event(w),
+                    UiEvent::Key(k, down) => io.add_key_event(k, down),
+                    UiEvent::Char(c) => io.add_input_character(c),
+                    UiEvent::Mods { ctrl, shift, alt, sup } => {
                         io.add_key_event(imgui::Key::ModCtrl, ctrl);
                         io.add_key_event(imgui::Key::ModShift, shift);
                         io.add_key_event(imgui::Key::ModAlt, alt);
@@ -359,6 +360,24 @@ fn main() {
 
         let ui = imgui.new_frame();
         eui.draw(&ui, &mut engine, &mut player, &fps);
+        {
+            #[cfg(target_os = "macos")]
+            let mod_key = ui.io().key_super;
+
+            #[cfg(not(target_os = "macos"))]
+            let mod_key = ui.io().key_ctrl;
+
+            // Open a scene
+            if mod_key && ui.is_key_pressed_no_repeat(imgui::Key::O) {
+                open_scene(&mut engine);
+            }
+            
+            // Close current scene
+            if mod_key && ui.is_key_pressed_no_repeat(imgui::Key::W) {
+                scene_manager::unload(&mut engine);
+            }
+        }
+
         renderer.set_viewport_size([
             (eui.viewport_size[0] as f32 * framebuffer_scale).round() as u32,
             (eui.viewport_size[1] as f32* framebuffer_scale).round() as u32,

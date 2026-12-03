@@ -11,7 +11,7 @@ layout(std140, set = 0, binding = 0) uniform Scene {
     vec4 sky_bottom;
     uvec4 light_count;
     vec4 space;
-};
+} scene;
 
 layout(std140, set = 1, binding = 0) uniform Model {
     mat4 model;
@@ -23,12 +23,14 @@ const float OUTLINE_WIDTH = 0.05;
 void main() {
     mat2 m2 = mat2(pc.model);
 
-    float scale = (length(m2[0]) + length(m2[1])) / 2.0;
-
-    vec2 world_normal = normalize(m2 * normal);
+    mat2 normal_matrix = mat2(m2[1][1], -m2[0][1],
+                             -m2[1][0],  m2[0][0]);
+    vec2 world_normal = normal_matrix * normal;
+    float len = length(world_normal);
+    world_normal = len > 0.0 ? world_normal / len : vec2(0.0);
 
     vec4 world_position = pc.model * vec4(position, 0.0, 1.0);
-    world_position.xy += world_normal * OUTLINE_WIDTH * scale;
+    world_position.xy += world_normal * OUTLINE_WIDTH;
 
-    gl_Position = view_proj * world_position;
+    gl_Position = scene.view_proj * world_position;
 }

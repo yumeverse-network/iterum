@@ -1,10 +1,12 @@
 use bevy_ecs::entity::Entity;
 use iterum_engine::Camera;
+use iterum_engine::core::scene::scene_manager;
 
 use crate::Engine;
 use crate::console::console_lines;
 use crate::fps::FpsCounter;
 use crate::player::Player3D;
+use crate::tools::editor_fn::open_scene;
 use crate::tools::selection::EditorSelection;
 
 pub struct EditorUi {
@@ -266,9 +268,10 @@ impl EditorUi {
                         }
                         if let Some(_tab2) = ui.tab_item("Console") {
                             let lines = console_lines().lock().unwrap();
+                            
                             ui.child_window("console").size([0.0, 0.0]).build(|| {
                                 for l in lines.iter() {
-                                    ui.text(l);
+                                    ui.text_colored(l.color, &l.text);
                                 }
                                 if ui.scroll_y() >= ui.scroll_max_y() - 1.0 {
                                     ui.set_scroll_here_y();
@@ -291,18 +294,37 @@ impl EditorUi {
 
         if let Some(_bar) = ui.begin_main_menu_bar() {
             if let Some(_menu) = ui.begin_menu("File") {
-                ui.menu_item("New Project");
-                ui.menu_item("Open Project");
+                if ui.menu_item("New Project") {}
+                if ui.menu_item("Open Project") {}
+                if ui.menu_item("Close Project") {}
 
                 ui.separator();
 
-                ui.menu_item("Save");
-                ui.menu_item("Save As...");
+                if ui.menu_item_config("Open Scene")
+                    .shortcut(if cfg!(target_os = "macos") { "Cmd+O" } else { "Ctrl+O" })
+                    .build()
+                {
+                    open_scene(engine);
+                }
+                
+                if ui.menu_item_config("Save Scene")
+                    .build()
+                {
+                    println!("saved");
+                }
+                
+                if ui.menu_item("Save Scene As...") {}
+                
+                if ui.menu_item_config("Close Scene")
+                    .shortcut(if cfg!(target_os = "macos") { "Cmd+W" } else { "Ctrl+W" })
+                    .build()
+                {
+                    scene_manager::unload(engine);
+                }
 
                 ui.separator();
 
-                ui.menu_item("Close Project");
-                ui.menu_item("Exit");
+                if ui.menu_item("Exit") { engine.quit(); }
             }
             if let Some(_menu) = ui.begin_menu("Edit") {
                 ui.menu_item("Undo");

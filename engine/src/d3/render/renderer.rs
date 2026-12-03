@@ -284,10 +284,12 @@ impl Renderer {
             .copied()
             .find(|format| format.is_srgb())
             .unwrap_or(caps.formats[0]);
-        let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Fifo) {
-            wgpu::PresentMode::Fifo
+        let present_mode = if caps.present_modes.contains(&wgpu::PresentMode::Immediate) {
+            wgpu::PresentMode::Immediate
+        } else if caps.present_modes.contains(&wgpu::PresentMode::Mailbox) {
+            wgpu::PresentMode::Mailbox
         } else {
-            caps.present_modes[0]
+            wgpu::PresentMode::Fifo
         };
         let mut surface_config = surface
             .get_default_config(
@@ -675,7 +677,7 @@ impl Renderer {
             .iter(&engine.world)
             .next()
             .map(|sky| (sky.sky_top, sky.sky_bottom))
-            .unwrap_or((Vec3::new(0.05, 0.15, 0.35), Vec3::new(0.4, 0.6, 0.9)));
+            .unwrap_or((Vec3::new(0.2, 0.2, 0.225), Vec3::new(0.2, 0.2, 0.225)));
         let space = engine
             .world
             .query::<&GlobalSpace>()

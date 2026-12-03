@@ -7,11 +7,11 @@ members = [
 resolver = "3"
 
 [workspace.package]
-version = "0.0.96"
+version = "0.0.97"
 edition = "2024"
 
 [workspace.dependencies]
-glam = "0.33.2" # Vector math
+glam = { version = "0.33.2", features = ["serde"] } # Vector math
 bytemuck = { version = "1.25", features = ["derive"] }
 chrono = "0.4.45"
 wgpu = { version = "30.0.1", features = ["glsl"] } # Renderer
@@ -34,6 +34,10 @@ env_logger = "0.10"
 log = "0.4"
 pollster = "0.3"
 hypomnesis = "0.2"
+serde = { version = "1", features = ["derive"] }
+ron = "0.12"
+uuid = { version = "1", features = ["v4", "serde"] }
+rfd = "0.18.0"
 
 [profile.dev]
 opt-level = 3
