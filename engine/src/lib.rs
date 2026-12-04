@@ -116,6 +116,34 @@ impl Engine {
         self.logger.break_line();
     }
 
+    pub fn set_transform2d(
+        &mut self,
+        entity: bevy_ecs::entity::Entity,
+        transform: crate::transform::Transform2D,
+    ) {
+        if let Some(mut current) = self.world.get_mut::<crate::transform::Transform2D>(entity) {
+            *current = transform.clone();
+        } else {
+            return;
+        }
+
+        let Some(body_handle) = self.world.get::<crate::d2::physics::PhysicsBody>(entity)
+            .map(|body| body.0)
+        else {
+            return;
+        };
+
+        if let PhysicsWorld::TwoD(physics) = &mut self.physics_world {
+            if let Some(body) = physics.bodies.get_mut(body_handle) {
+                body.set_translation(transform.position, true);
+                body.set_rotation(
+                    rapier2d_f64::math::Rot2::new(transform.rotation as f64),
+                    true,
+                );
+            }
+        }
+    }
+
     pub fn is_running(&self) -> bool {
         self.running
     }

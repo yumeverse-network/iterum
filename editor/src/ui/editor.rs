@@ -1,9 +1,10 @@
 use bevy_ecs::entity::Entity;
 use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
-use imgui::InputFloat2;
 use iterum_engine::Camera;
 use iterum_engine::core::scene::scene_manager;
 use iterum_engine::transform::{Transform2D, Transform3D};
+use iterum_engine::PhysicsWorld;
+use iterum_engine::d2::physics::PhysicsBody;
 
 use crate::Engine;
 use crate::console::console_lines;
@@ -165,7 +166,12 @@ impl EditorUi {
                         if let Some(_tab1) = ui.tab_item("Inspector") {    
                             if let Camera::ThreeD(_) = &mut engine.camera {
                                 if let Some(entity) = self.selection.selected {
-                                    if let Some(mut transform) = engine.world.get_mut::<Transform3D>(entity) {
+                                    let mut new_pos = None;
+                                    let mut new_rot = None;
+                                    
+                                    if let Some(mut transform) =
+                                        engine.world.get_mut::<Transform3D>(entity)
+                                    {
                                         // Position
                                         let mut position = transform.position.as_vec3().to_array();
                                         if ui.input_float3("Position", &mut position).build() {
@@ -174,6 +180,7 @@ impl EditorUi {
                                                 position[1] as f64,
                                                 position[2] as f64,
                                             );
+                                            new_pos = Some(transform.position);
                                         }
 
                                         // Scale
@@ -192,32 +199,48 @@ impl EditorUi {
                                                 degrees[0].to_radians(),
                                                 degrees[2].to_radians(),
                                             );
+                                            new_rot = Some(transform.rotation);
                                         }
                                     }
                                 }
                             }
                             if let Camera::TwoD(_) = &engine.camera {
                                 if let Some(entity) = self.selection.selected {
-                                    if let Some(mut transform) = engine.world.get_mut::<Transform2D>(entity) {
+                                    if let Some(current) =
+                                        engine.world.get_mut::<Transform2D>(entity)
+                                    {
+                                        let mut edited = current.clone();
+                                        drop(current);
+
+                                        let mut changed = false;
+                                        
                                         // Position
-                                        let mut position = transform.position.as_vec2().to_array();
+                                        let mut position = edited.position.as_vec2().to_array();
                                         if ui.input_float2("Position", &mut position).build() {
-                                            transform.position = DVec2::new(
+                                            edited.position = DVec2::new(
                                                 position[0] as f64,
                                                 position[1] as f64
                                             );
+                                            changed = true
                                         }
 
                                         // Scale
-                                        let mut scale = transform.scale.to_array();
+                                        let mut scale = edited.scale.to_array();
                                         if ui.input_float2("Scale", &mut scale).build() {
-                                            transform.scale = Vec2::from_array(scale);
+                                            edited.scale = Vec2::from_array(scale);
+                                            changed = true;
                                         }
 
                                         // Rotation
-                                        let mut degrees = transform.rotation.to_degrees();
+                                        let mut degrees = edited.rotation.to_degrees();
                                         if ui.input_float("Rotation", &mut degrees).build() {
-                                            transform.rotation = degrees.to_radians();
+                                            edited.rotation = degrees.to_radians();
+                                            changed = true;
+                                        }
+
+                                        // Apply transform
+                                        if changed {
+                                            engine.set_transform2d(entity, edited);
                                         }
                                     }
                                 }
