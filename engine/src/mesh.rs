@@ -371,7 +371,7 @@ impl Mesh {
     }
 
     // Circle
-    pub fn circle(segments: i32, radius: f64) -> Self {
+    pub fn circle(segments: u32, radius: f64) -> Self {
         let mut verts = Vec::new();
 
         for i in 0..segments {
@@ -892,7 +892,7 @@ impl Mesh {
     }
 
     // Capsule2D
-    pub fn capsule_2d(segments: i32, radius: f64, height: f64) -> Self {
+    pub fn capsule_2d(segments: u32, radius: f64, height: f64) -> Self {
         let mut verts = Vec::new();
     
         // height = full length of the straight cylindrical section
@@ -958,7 +958,7 @@ impl Mesh {
     }
 
     // Circle2D
-    pub fn circle_2d(segments: i32, radius: f64) -> Self {
+    pub fn circle_2d(segments: u32, radius: f64) -> Self {
         let mut verts = Vec::new();
     
         for i in 0..segments {

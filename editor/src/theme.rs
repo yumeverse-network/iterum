@@ -11,6 +11,4 @@ pub fn apply(ctx: &mut Context) {
     style.scrollbar_rounding = 6.0;
     style.grab_rounding = 5.0;
     style.tab_rounding = 5.0;
-
-    // Padding
 }

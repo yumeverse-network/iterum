@@ -1,11 +1,7 @@
 use bevy_ecs::world::World;
 
 use crate::{
-    core::scene::{ComponentType, PhysicsType, Scene},
-    d3::physics::{Physics as Physics3D, PhysicsWorld as PhysicsWorld3D, Shape as Shape3D},
-    d2::physics::{Physics as Physics2D, PhysicsWorld as PhysicsWorld2D, Shape as Shape2D},
-    mesh::Mesh,
-    nodes::Name
+    core::scene::{ComponentType, PhysicsSettings, PhysicsShape, PhysicsType, Scene}, d2::physics::{Physics as Physics2D, PhysicsWorld as PhysicsWorld2D, Shape as Shape2D}, d3::physics::{Physics as Physics3D, PhysicsWorld as PhysicsWorld3D, Shape as Shape3D}, mesh::Mesh, nodes::Name
 };
 
 pub fn load_scene_2d(
@@ -27,16 +23,37 @@ pub fn load_scene_2d(
                 (ComponentType::Mesh, "default/cube") => {
                     Some(Mesh::cube_2d())
                 }
+                (ComponentType::Mesh, "default/triangle") => {
+                    Some(Mesh::triangle_2d())
+                }
+                (ComponentType::Mesh, "default/circle") => {
+                    let settings = component.settings.as_ref();
+                    
+                    Some(Mesh::circle_2d(
+                        settings.and_then(|s| s.segments).unwrap_or(32),
+                        settings.and_then(|s| s.radius).unwrap_or(1.0),
+                    ))
+                }
+                (ComponentType::Mesh, "default/capsule") => {
+                    let settings = component.settings.as_ref();
+                    
+                    Some(Mesh::capsule_2d(
+                        settings.and_then(|s| s.segments).unwrap_or(32),
+                        settings.and_then(|s| s.radius).unwrap_or(1.0),
+                        settings.and_then(|s| s.height).unwrap_or(2.0),
+                    ))
+                }
                 _ => None,
             }
         });
 
         let name = Name(object.name.clone());
 
+        let shape = get_shape_2d(object.physics_settings.as_ref());
         let body = if object.collidable {
             match object.physics {
-                PhysicsType::Static => Some(Physics2D::fixed(Shape2D::CUBE)),
-                PhysicsType::Dynamic => Some(Physics2D::dynamic(Shape2D::CUBE)),
+                PhysicsType::Static => Some(Physics2D::fixed(shape)),
+                PhysicsType::Dynamic => Some(Physics2D::dynamic(shape)),
                 PhysicsType::None => None,
             }
         } else {
@@ -89,10 +106,11 @@ pub fn load_scene_3d(
 
         let name = Name(object.name.clone());
 
+        let shape = get_shape_3d(object.physics_settings.as_ref());
         let body = if object.collidable {
             match object.physics {
-                PhysicsType::Static => Some(Physics3D::fixed(Shape3D::CUBE)),
-                PhysicsType::Dynamic => Some(Physics3D::dynamic(Shape3D::CUBE)),
+                PhysicsType::Static => Some(Physics3D::fixed(shape)),
+                PhysicsType::Dynamic => Some(Physics3D::dynamic(shape)),
                 PhysicsType::None => None,
             }
         } else {
@@ -118,4 +136,46 @@ pub fn load_scene_3d(
     }
 
     Ok(())
+}
+
+pub fn get_shape_2d(settings: Option<&PhysicsSettings>) -> Shape2D {
+    let Some(settings) = settings else {
+        return Shape2D::CUBE;
+    };
+    
+    match settings.shape {
+        PhysicsShape::Cube => Shape2D::CUBE,
+        PhysicsShape::Sphere => Shape2D::SPHERE,
+        
+        PhysicsShape::Capsule => Shape2D::Capsule {
+            radius: settings.radius,
+            height: settings.height
+        },
+        
+        _ => Shape2D::CUBE,
+    }
+}
+
+pub fn get_shape_3d(settings: Option<&PhysicsSettings>) -> Shape3D {
+    let Some(settings) = settings else {
+        return Shape3D::CUBE;
+    };
+    
+    match settings.shape {
+        PhysicsShape::Cube => Shape3D::CUBE,
+        PhysicsShape::Sphere => Shape3D::SPHERE,
+        
+        PhysicsShape::Capsule => Shape3D::Capsule {
+            radius: settings.radius,
+            height: settings.height
+        },
+        
+        PhysicsShape::Cylinder => Shape3D::Cylinder {
+            radius: settings.radius,
+            half_depth: settings.height / 2.0
+        },
+        
+        PhysicsShape::Mesh => Shape3D::CUBE,
+        _ => Shape3D::CUBE,
+    }
 }
