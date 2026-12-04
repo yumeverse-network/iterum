@@ -1,6 +1,9 @@
 use bevy_ecs::entity::Entity;
+use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
+use imgui::InputFloat2;
 use iterum_engine::Camera;
 use iterum_engine::core::scene::scene_manager;
+use iterum_engine::transform::{Transform2D, Transform3D};
 
 use crate::Engine;
 use crate::console::console_lines;
@@ -159,33 +162,68 @@ impl EditorUi {
                 .flags(ui_flags)
                 .build(|| {
                     if let Some(_tab_bar) = ui.tab_bar("Tabs") {
-                        if let Some(_tab1) = ui.tab_item("Inspector") {
-                            if let Camera::ThreeD(camera) = &mut engine.camera {
-                                if ui
-                                    .slider_config("FOV", 30.0, 120.0)
-                                    .build(&mut self.camera_fov)
-                                {
-                                    camera.fov = self.camera_fov;
-                                }
-                                if ui
-                                    .slider_config("Near", 0.001, 10.0)
-                                    .build(&mut self.camera_near)
-                                {
-                                    camera.near = self.camera_near;
-                                }
-                                if ui
-                                    .slider_config("Far", 100.0, 1.0e12)
-                                    .build(&mut self.camera_far)
-                                {
-                                    camera.far = self.camera_far;
+                        if let Some(_tab1) = ui.tab_item("Inspector") {    
+                            if let Camera::ThreeD(_) = &mut engine.camera {
+                                if let Some(entity) = self.selection.selected {
+                                    if let Some(mut transform) = engine.world.get_mut::<Transform3D>(entity) {
+                                        // Position
+                                        let mut position = transform.position.as_vec3().to_array();
+                                        if ui.input_float3("Position", &mut position).build() {
+                                            transform.position = DVec3::new(
+                                                position[0] as f64,
+                                                position[1] as f64,
+                                                position[2] as f64,
+                                            );
+                                        }
+
+                                        // Scale
+                                        let mut scale = transform.scale.to_array();
+                                        if ui.input_float3("Scale", &mut scale).build() {
+                                            transform.scale = Vec3::from_array(scale);
+                                        }
+
+                                        // Rotation
+                                        let (yaw, pitch, roll) = transform.rotation.to_euler(glam::EulerRot::YXZ);
+                                        let mut degrees = [pitch.to_degrees(), yaw.to_degrees(), roll.to_degrees()];
+                                        if ui.input_float3("Rotation", &mut degrees).build() {
+                                            transform.rotation = Quat::from_euler(
+                                                glam::EulerRot::YXZ,
+                                                degrees[1].to_radians(),
+                                                degrees[0].to_radians(),
+                                                degrees[2].to_radians(),
+                                            );
+                                        }
+                                    }
                                 }
                             }
+                            if let Camera::TwoD(_) = &engine.camera {
+                                if let Some(entity) = self.selection.selected {
+                                    if let Some(mut transform) = engine.world.get_mut::<Transform2D>(entity) {
+                                        // Position
+                                        let mut position = transform.position.as_vec2().to_array();
+                                        if ui.input_float2("Position", &mut position).build() {
+                                            transform.position = DVec2::new(
+                                                position[0] as f64,
+                                                position[1] as f64
+                                            );
+                                        }
 
-                            ui.new_line();
-                            ui.separator();
-                            ui.new_line();
+                                        // Scale
+                                        let mut scale = transform.scale.to_array();
+                                        if ui.input_float2("Scale", &mut scale).build() {
+                                            transform.scale = Vec2::from_array(scale);
+                                        }
 
-                            let mut p = [
+                                        // Rotation
+                                        let mut degrees = transform.rotation.to_degrees();
+                                        if ui.input_float("Rotation", &mut degrees).build() {
+                                            transform.rotation = degrees.to_radians();
+                                        }
+                                    }
+                                }
+                            };
+
+                            /*let mut p = [
                                 player.position.x as f32,
                                 player.position.y as f32,
                                 player.position.z as f32,
@@ -201,7 +239,7 @@ impl EditorUi {
                                 .build(&mut self.fast_speed);
                             if ui.button("Reset") {
                                 player.position = glam::DVec3::ZERO;
-                            }
+                            }*/
                         }
                         if let Some(_tab2) = ui.tab_item("Something") {
                             ui.text("Nothing");
