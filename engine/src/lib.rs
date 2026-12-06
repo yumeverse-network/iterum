@@ -12,6 +12,7 @@ pub mod d2;
 pub mod player; // Needs rewrite and rename
 pub mod profiler;
 pub mod transform;
+pub mod audio;
 pub mod core;
 
 pub mod test_scene;

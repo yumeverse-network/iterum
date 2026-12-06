@@ -31,6 +31,7 @@ hypomnesis.workspace = true
 serde.workspace = true
 ron.workspace = true
 uuid.workspace = true
+phonic.workspace = true
 
 [build-dependencies]
 csbindgen = "1"

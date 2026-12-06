@@ -1,3 +1,4 @@
+use iterum_engine::audio::test::AudioEngine;
 use iterum_engine::core::scene::scene_manager;
 pub use iterum_engine::*;
 
@@ -99,8 +100,12 @@ impl Renderer {
     }
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let is_2d = true;
+
+    // Audio launch test thing
+    let mut audio = AudioEngine::new()?;
+    audio.play("engine/src/core/assets/audio/untitled.mp3")?;
     
     let mut engine = Engine::new(is_2d);
     let mut assets = asset_manager::AssetManager::new();
@@ -113,7 +118,7 @@ fn main() {
     winman.update(&mut event_loop);
     
     let Some(window) = winman.window.as_ref() else {
-        return;
+        return Ok(());
     };
     
     let mut renderer = if is_2d {
@@ -124,7 +129,7 @@ fn main() {
             event_loop.owned_display_handle(),
         )) {
             eprintln!("renderer initialization failed: {error:#}");
-            return;
+            return Ok(());
         }
     
         Renderer::TwoD(r)
@@ -136,7 +141,7 @@ fn main() {
             event_loop.owned_display_handle(),
         )) {
             eprintln!("renderer initialization failed: {error:#}");
-            return;
+            return Ok(());
         }
     
         Renderer::ThreeD(r)
@@ -435,4 +440,6 @@ fn main() {
         engine.limit_fps(frame_start);
         engine.update_delta();
     }
+
+    Ok(())
 }
