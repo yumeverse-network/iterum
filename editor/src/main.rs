@@ -2,17 +2,17 @@ use iterum_engine::audio::test::AudioEngine;
 use iterum_engine::core::scene::scene_manager;
 pub use iterum_engine::*;
 
+pub mod theme;
 pub mod tools;
 pub mod ui;
-pub mod theme;
 
 use std::{sync::Arc, time::Instant};
 
+use crate::d3::render::renderer::Renderer as Renderer3D;
 use crate::theme::apply;
 use crate::{d2::render::renderer::Renderer as Renderer2D, tools::editor_fn::open_scene};
-use crate::d3::render::renderer::Renderer as Renderer3D;
 
-use crate::core::window::UiEvent as UiEvent;
+use crate::core::window::UiEvent;
 
 use glam::{DQuat, DVec3};
 use mimalloc::MiMalloc;
@@ -22,8 +22,8 @@ use winit::{event_loop::EventLoop, platform::pump_events::PumpStatus};
 static GLOBAL: MiMalloc = MiMalloc;
 
 use crate::{
-    input::{Action, Binding, Key, MouseButton},
     core::window::Win,
+    input::{Action, Binding, Key, MouseButton},
 };
 
 enum Renderer {
@@ -106,7 +106,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Audio launch test thing
     let mut audio = AudioEngine::new()?;
     audio.play("engine/src/core/assets/audio/untitled.mp3")?;
-    
+
     let mut engine = Engine::new(is_2d);
     let mut assets = asset_manager::AssetManager::new();
     let logger = console::Console::new();
@@ -114,46 +114,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut fps = fps::FpsCounter::new();
     let mut event_loop = EventLoop::new().unwrap();
     let mut winman = Win::new();
-    
+
     winman.update(&mut event_loop);
-    
+
     let Some(window) = winman.window.as_ref() else {
         return Ok(());
     };
-    
+
     let mut renderer = if is_2d {
         let mut r = Renderer2D::new();
-    
-        if let Err(error) = pollster::block_on(r.init(
-            Arc::clone(window),
-            event_loop.owned_display_handle(),
-        )) {
+
+        if let Err(error) =
+            pollster::block_on(r.init(Arc::clone(window), event_loop.owned_display_handle()))
+        {
             eprintln!("renderer initialization failed: {error:#}");
             return Ok(());
         }
-    
+
         Renderer::TwoD(r)
     } else {
         let mut r = Renderer3D::new();
-    
-        if let Err(error) = pollster::block_on(r.init(
-            Arc::clone(window),
-            event_loop.owned_display_handle(),
-        )) {
+
+        if let Err(error) =
+            pollster::block_on(r.init(Arc::clone(window), event_loop.owned_display_handle()))
+        {
             eprintln!("renderer initialization failed: {error:#}");
             return Ok(());
         }
-    
+
         Renderer::ThreeD(r)
     };
-    
+
     let mut player = player::Player3D::new();
     let mut eui = ui::editor::EditorUi::new();
 
     event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
 
     engine.init();
-    
+
     scene_manager::load(&mut engine, ".test/scene2d.ron").unwrap();
 
     logger.log("Helloooo");
@@ -181,17 +179,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut imgui = imgui::Context::create();
     apply(&mut imgui);
-    imgui.fonts().add_font(&[
-        imgui::FontSource::TtfData {
-            data: include_bytes!("../../engine/src/core/assets/fonts/inter/Inter-Regular.ttf"),
-            size_pixels: 14.0,
-            config: Some(imgui::FontConfig {
-                oversample_h: 3,
-                oversample_v: 2,
-                ..Default::default()
-            }),
-        },
-    ]);
+    imgui.fonts().add_font(&[imgui::FontSource::TtfData {
+        data: include_bytes!("../../engine/src/core/assets/fonts/inter/Inter-Regular.ttf"),
+        size_pixels: 14.0,
+        config: Some(imgui::FontConfig {
+            oversample_h: 3,
+            oversample_v: 2,
+            ..Default::default()
+        }),
+    }]);
     imgui.set_ini_filename(None);
 
     let mut ui_renderer = ui::wgpu_renderer::UiRenderer::new(
@@ -244,7 +240,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     while engine.is_running() {
         let frame_start = Instant::now();
 
-        winman.input.begin_frame();
+        winman.begin_frame();
 
         if let PumpStatus::Exit(_) = winman.update(&mut event_loop) {
             engine.quit();
@@ -260,7 +256,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         {
             let io = imgui.io_mut();
-        
+
             for ev in winman.ui_events.drain(..) {
                 match ev {
                     UiEvent::MousePos(p) => io.add_mouse_pos_event(p),
@@ -268,7 +264,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     UiEvent::Wheel(w) => io.add_mouse_wheel_event(w),
                     UiEvent::Key(k, down) => io.add_key_event(k, down),
                     UiEvent::Char(c) => io.add_input_character(c),
-                    UiEvent::Mods { ctrl, shift, alt, sup } => {
+                    UiEvent::Mods {
+                        ctrl,
+                        shift,
+                        alt,
+                        sup,
+                    } => {
                         io.add_key_event(imgui::Key::ModCtrl, ctrl);
                         io.add_key_event(imgui::Key::ModShift, shift);
                         io.add_key_event(imgui::Key::ModAlt, alt);
@@ -292,7 +293,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         let [mdx, mdy] = winman.input.mouse_delta();
 
-        let m_sens = if is_2d {0.04} else {0.02};
+        let m_sens = if is_2d { 0.04 } else { 0.02 };
 
         if eui.hovering_viewport
             && winman
@@ -311,31 +312,42 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     if winman.input.is_action_pressed("mv_forward") {
                         dz = -speed;
                     }
-        
+
                     if winman.input.is_action_pressed("mv_backward") {
                         dz = speed;
                     }
-        
+
                     if winman.input.is_action_pressed("mv_left") {
                         dx = -speed;
                     }
-        
+
                     if winman.input.is_action_pressed("mv_right") {
                         dx = speed;
                     }
-        
+
                     if winman.input.is_action_pressed("mv_up") {
                         dy = speed;
                     }
-        
+
                     if winman.input.is_action_pressed("mv_down") {
                         dy = -speed;
                     }
                 }
 
                 Camera::TwoD(camera) => {
-                    camera.position.x -= mdx as f64 * m_sens as f64;
-                    camera.position.y += mdy as f64 * m_sens as f64;
+                    camera.position.x -= (mdx as f64 * m_sens as f64) / camera.zoom as f64;
+                    camera.position.y += (mdy as f64 * m_sens as f64) / camera.zoom as f64;
+
+                    let min_zoom = 1.0 / 128.0;
+                    let max_zoom = 1.0 * 128.0;
+                    let zoom_sens = 0.128;
+
+                    let scroll = winman.scroll_delta[1];
+
+                    if scroll != 0.0 {
+                        let factor = (scroll * zoom_sens).exp();
+                        camera.zoom = (camera.zoom * factor).clamp(min_zoom, max_zoom);
+                    }
                 }
             }
         }
@@ -390,7 +402,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             if mod_key && ui.is_key_pressed_no_repeat(imgui::Key::O) {
                 open_scene(&mut engine);
             }
-            
+
             // Close current scene
             if mod_key && ui.is_key_pressed_no_repeat(imgui::Key::W) {
                 scene_manager::unload(&mut engine);
@@ -399,7 +411,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         renderer.set_viewport_size([
             (eui.viewport_size[0] as f32 * framebuffer_scale).round() as u32,
-            (eui.viewport_size[1] as f32* framebuffer_scale).round() as u32,
+            (eui.viewport_size[1] as f32 * framebuffer_scale).round() as u32,
         ]);
         let draw_data = imgui.render();
 
@@ -408,24 +420,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let frame = match renderer.surface().get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(frame)
             | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
-        
+
             wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
                 renderer.resize(size.width, size.height);
                 continue;
             }
-        
-            wgpu::CurrentSurfaceTexture::Timeout
-            | wgpu::CurrentSurfaceTexture::Occluded => continue,
-        
+
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+                continue;
+            }
+
             wgpu::CurrentSurfaceTexture::Validation => {
                 engine.quit();
                 break;
             }
         };
         let surface_view = frame.texture.create_view(&Default::default());
-        
+
         ui_renderer.update_viewport(renderer.device(), renderer.viewport_view());
-        
+
         ui_renderer.render(
             renderer.device(),
             renderer.queue(),
@@ -433,7 +446,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             &surface_view,
             [size.width, size.height],
         );
-        
+
         renderer.present(frame);
 
         fps.update();

@@ -1,5 +1,5 @@
-use std::time::Duration;
 use std::sync::Arc;
+use std::time::Duration;
 use winit::platform::pump_events::{EventLoopExtPumpEvents, PumpStatus};
 use winit::{
     application::ApplicationHandler,
@@ -17,7 +17,12 @@ pub enum UiEvent {
     Wheel([f32; 2]),
     Key(imgui::Key, bool),
     Char(char),
-    Mods { ctrl: bool, shift: bool, alt: bool, sup: bool },
+    Mods {
+        ctrl: bool,
+        shift: bool,
+        alt: bool,
+        sup: bool,
+    },
 }
 
 fn map_key(code: winit::keyboard::KeyCode) -> Option<imgui::Key> {
@@ -71,6 +76,7 @@ pub struct Win {
     pub input: InputManager,
     pub last_mouse_pos: Option<[f32; 2]>,
     pub ui_events: Vec<UiEvent>,
+    pub scroll_delta: [f32; 2],
 }
 
 impl ApplicationHandler for Win {
@@ -111,7 +117,7 @@ impl ApplicationHandler for Win {
             WindowEvent::CloseRequested => {
                 event_loop.exit();
             }
-            
+
             WindowEvent::KeyboardInput { event, .. } => {
                 let pressed = event.state == ElementState::Pressed;
 
@@ -173,6 +179,10 @@ impl ApplicationHandler for Win {
                         (p.x as f32 / 20.0, p.y as f32 / 20.0)
                     }
                 };
+
+                self.scroll_delta[0] += x;
+                self.scroll_delta[1] += y;
+
                 self.ui_events.push(UiEvent::Wheel([x, y]));
             }
 
@@ -198,6 +208,7 @@ impl Win {
             input: InputManager::new(),
             last_mouse_pos: None,
             ui_events: Vec::new(),
+            scroll_delta: [0.0; 2],
         }
     }
 
@@ -219,6 +230,11 @@ impl Win {
         if let Some(window) = &self.window {
             let _ = window.set_cursor_position(PhysicalPosition::new(x as f64, y as f64));
         }
+    }
+
+    pub fn begin_frame(&mut self) {
+        self.scroll_delta = [0.0; 2];
+        self.input.begin_frame();
     }
 
     pub fn update(&mut self, event_loop: &mut EventLoop<()>) -> PumpStatus {
