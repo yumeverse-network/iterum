@@ -1,33 +1,34 @@
 pub mod asset_manager;
+pub mod audio;
 pub mod audio_manager;
-pub mod console;
+pub mod core;
+pub mod d2;
+pub mod d3;
+pub mod editor_camera;
 pub mod emath;
 pub mod fps;
 pub mod fs_utils;
 pub mod input;
 pub mod mesh;
 pub mod nodes;
-pub mod d3;
-pub mod d2;
-pub mod player; // Needs rewrite and rename
 pub mod profiler;
 pub mod transform;
-pub mod audio;
-pub mod core;
 
 pub mod test_scene;
 pub mod test_scene_2d;
 
-use bevy_ecs::world::World;
-use std::time::{Duration, Instant};
 use crate::d2::camera::Camera as Camera2D;
-use crate::d3::camera::Camera as Camera3D;
-use crate::d3::physics::PhysicsWorld as PhysicsWorld3D;
 use crate::d2::physics::PhysicsWorld as PhysicsWorld2D;
-use crate::d3::physics::{FIXED_DT as FIXED_DT_3D, sync_transforms as sync_transforms_3d};
 use crate::d2::physics::{FIXED_DT as FIXED_DT_2D, sync_transforms as sync_transforms_2d};
 
-pub use console::Console;
+use crate::d3::camera::Camera as Camera3D;
+use crate::d3::physics::PhysicsWorld as PhysicsWorld3D;
+use crate::d3::physics::{FIXED_DT as FIXED_DT_3D, sync_transforms as sync_transforms_3d};
+
+use bevy_ecs::world::World;
+use std::time::{Duration, Instant};
+
+pub use crate::core::console::Console;
 
 use glam::{DVec2, DVec3};
 
@@ -52,10 +53,10 @@ pub struct Engine {
     pub frame_limit: FrameLimit,
     pub delta_time: Duration,
     last_frame: Instant,
+    next_frame: Instant,
     pub _on_update: Option<Box<dyn FnMut()>>,
     pub _on_fixed_update: Option<Box<dyn FnMut()>>,
     logger: Console,
-    last: Instant,
 
     // Profiler
     ram: u64,
@@ -70,7 +71,7 @@ pub struct Engine {
 }
 
 impl Engine {
-    pub fn new(is_2d: bool) -> Self {    
+    pub fn new(is_2d: bool) -> Self {
         let camera = if is_2d {
             let mut camera = Camera2D::new();
             camera.position = DVec2::new(0.0, 0.0);
@@ -88,6 +89,7 @@ impl Engine {
             frame_limit: FrameLimit::_Capped(60),
             delta_time: Duration::ZERO,
             last_frame: Instant::now(),
+            next_frame: Instant::now(),
             _on_update: None,
             _on_fixed_update: None,
             logger: Console::new(),
@@ -97,7 +99,6 @@ impl Engine {
                 PhysicsWorld::ThreeD(PhysicsWorld3D::new())
             },
             physics_accumulator: 0.0,
-            last: Instant::now(),
             #[cfg(target_os = "macos")]
             ram: profiler::get_unified_usage().unwrap_or(0),
             #[cfg(target_os = "macos")]
@@ -128,7 +129,9 @@ impl Engine {
             return;
         }
 
-        let Some(body_handle) = self.world.get::<crate::d2::physics::PhysicsBody>(entity)
+        let Some(body_handle) = self
+            .world
+            .get::<crate::d2::physics::PhysicsBody>(entity)
             .map(|body| body.0)
         else {
             return;
@@ -141,6 +144,32 @@ impl Engine {
                     rapier2d_f64::math::Rot2::new(transform.rotation as f64),
                     true,
                 );
+            }
+        }
+    }
+    pub fn set_transform3d(
+        &mut self,
+        entity: bevy_ecs::entity::Entity,
+        transform: crate::transform::Transform3D,
+    ) {
+        if let Some(mut current) = self.world.get_mut::<crate::transform::Transform3D>(entity) {
+            *current = transform.clone();
+        } else {
+            return;
+        }
+
+        let Some(body_handle) = self
+            .world
+            .get::<crate::d3::physics::PhysicsBody>(entity)
+            .map(|body| body.0)
+        else {
+            return;
+        };
+
+        if let PhysicsWorld::ThreeD(physics) = &mut self.physics_world {
+            if let Some(body) = physics.bodies.get_mut(body_handle) {
+                body.set_translation(transform.position, true);
+                body.set_rotation(transform.rotation.as_dquat(), true);
             }
         }
     }
@@ -160,23 +189,28 @@ impl Engine {
         }
 
         // Once a second update
-        let elapsed = self.last.elapsed();
-        if elapsed >= Duration::from_secs(1) {
-            self.last = Instant::now();
+        let (tx, _) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            loop {
+                #[cfg(target_os = "macos")]
+                let ram = profiler::get_unified_usage().unwrap_or(0);
 
-            #[cfg(target_os = "macos")]
-            {
-                self.ram = profiler::get_unified_usage().unwrap_or(0);
+                #[cfg(not(target_os = "macos"))]
+                let ram = profiler::get_ram_usage().unwrap_or(0);
+
+                #[cfg(not(target_os = "macos"))]
+                let vram = profiler::get_vram_usage().ok();
+
+                #[cfg(target_os = "macos")]
+                let vram: Option<u64> = None;
+
+                if tx.send((ram, vram)).is_err() {
+                    break;
+                }
+
+                std::thread::sleep(Duration::from_secs(1));
             }
-            #[cfg(not(target_os = "macos"))]
-            {
-                self.ram = profiler::get_ram_usage().unwrap();
-            }
-            #[cfg(not(target_os = "macos"))]
-            {
-                self.vram = profiler::get_vram_usage().unwrap();
-            }
-        }
+        });
     }
 
     fn step_physics(&mut self) {
@@ -184,9 +218,9 @@ impl Engine {
 
         let fixed_dt = match &self.physics_world {
             PhysicsWorld::TwoD(_) => FIXED_DT_2D,
-            PhysicsWorld::ThreeD(_) => FIXED_DT_3D
+            PhysicsWorld::ThreeD(_) => FIXED_DT_3D,
         };
-        
+
         self.physics_accumulator += self.get_delta();
 
         let mut steps = 0;
@@ -243,25 +277,27 @@ impl Engine {
         self.vram
     }
 
-    pub fn limit_fps(&self, frame_start: Instant) {
+    pub fn limit_fps(&mut self) {
         match self.frame_limit {
-            FrameLimit::_Unlimited => {}
-
-            FrameLimit::_Capped(0) => {}
+            FrameLimit::_Unlimited | FrameLimit::_Capped(0) => {}
 
             FrameLimit::_Capped(fps) => {
-                let target = Duration::from_secs_f64(1.0 / fps as f64);
+                let frame_duration = Duration::from_secs_f64(1.0 / fps as f64);
 
-                while frame_start.elapsed() < target {
-                    let remaining = target
-                        .checked_sub(frame_start.elapsed())
-                        .unwrap_or_default();
+                self.next_frame += frame_duration;
+
+                while Instant::now() < self.next_frame {
+                    let remaining = self.next_frame - Instant::now();
 
                     if remaining > Duration::from_millis(2) {
-                        std::thread::sleep(Duration::from_millis(1));
+                        std::thread::sleep(remaining - Duration::from_millis(1));
                     } else {
                         std::hint::spin_loop();
                     }
+                }
+
+                if Instant::now() > self.next_frame + frame_duration {
+                    self.next_frame = Instant::now();
                 }
             }
         }

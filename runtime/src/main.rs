@@ -1,7 +1,10 @@
 use std::sync::Arc;
 
 use iterum_engine::{
-    Engine, core::{window::Win, scene::scene_manager}, d2::render::{renderer::Renderer as Renderer2D}, d3::render::renderer::Renderer as Renderer3D,
+    Engine,
+    core::{scene::scene_manager, window::Win},
+    d2::render::renderer::Renderer as Renderer2D,
+    d3::render::renderer::Renderer as Renderer3D,
 };
 use winit::{
     event_loop::{ControlFlow, EventLoop},
@@ -15,7 +18,7 @@ enum Renderer {
 
 fn main() {
     let is_2d = true;
-    
+
     let mut engine = Engine::new(is_2d);
     engine.init();
 
@@ -32,32 +35,29 @@ fn main() {
 
     let mut renderer = if is_2d {
         let mut renderer = Renderer2D::new();
-    
-        if let Err(error) = pollster::block_on(renderer.init(
-            Arc::clone(window),
-            event_loop.owned_display_handle(),
-        )) {
+
+        if let Err(error) =
+            pollster::block_on(renderer.init(Arc::clone(window), event_loop.owned_display_handle()))
+        {
             eprintln!("renderer initialization failed: {error:#}");
             return;
         }
-    
+
         Renderer::TwoD(renderer)
     } else {
         let mut renderer = Renderer3D::new();
-    
-        if let Err(error) = pollster::block_on(renderer.init(
-            Arc::clone(window),
-            event_loop.owned_display_handle(),
-        )) {
+
+        if let Err(error) =
+            pollster::block_on(renderer.init(Arc::clone(window), event_loop.owned_display_handle()))
+        {
             eprintln!("renderer initialization failed: {error:#}");
             return;
         }
-    
+
         Renderer::ThreeD(renderer)
     };
 
     while engine.is_running() {
-        let frame_start = std::time::Instant::now();
         if let PumpStatus::Exit(_) = window_manager.update(&mut event_loop) {
             break;
         }
@@ -106,6 +106,6 @@ fn main() {
             Renderer::TwoD(r) => r.present_viewport(frame),
             Renderer::ThreeD(r) => r.present_viewport(frame),
         }
-        engine.limit_fps(frame_start);
+        engine.limit_fps();
     }
 }

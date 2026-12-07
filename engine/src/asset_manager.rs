@@ -1,4 +1,4 @@
-use crate::console::Console;
+use crate::core::console::Console;
 
 pub struct AssetManager {
     logger: Console,

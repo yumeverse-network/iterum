@@ -3,13 +3,10 @@ use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
 use iterum_engine::Camera;
 use iterum_engine::core::scene::scene_manager;
 use iterum_engine::transform::{Transform2D, Transform3D};
-use iterum_engine::PhysicsWorld;
-use iterum_engine::d2::physics::PhysicsBody;
 
 use crate::Engine;
-use crate::console::console_lines;
+use crate::core::console::console_lines;
 use crate::fps::FpsCounter;
-use crate::player::Player3D;
 use crate::tools::editor_fn::open_scene;
 use crate::tools::selection::EditorSelection;
 
@@ -54,13 +51,7 @@ impl EditorUi {
         }
     }
 
-    pub fn draw(
-        &mut self,
-        ui: &imgui::Ui,
-        engine: &mut Engine,
-        player: &mut Player3D,
-        fps: &FpsCounter,
-    ) {
+    pub fn draw(&mut self, ui: &imgui::Ui, engine: &mut Engine, fps: &FpsCounter) {
         let display_size = ui.io().display_size;
         let menu_h = ui.frame_height();
         let shelf_h = display_size[1] * 0.05;
@@ -163,64 +154,83 @@ impl EditorUi {
                 .flags(ui_flags)
                 .build(|| {
                     if let Some(_tab_bar) = ui.tab_bar("Tabs") {
-                        if let Some(_tab1) = ui.tab_item("Inspector") {    
-                            if let Camera::ThreeD(_) = &mut engine.camera {
+                        if let Some(_tab1) = ui.tab_item("Inspector") {
+                            if let Camera::ThreeD(camera) = &mut engine.camera {
                                 if let Some(entity) = self.selection.selected {
-                                    let mut new_pos = None;
-                                    let mut new_rot = None;
-                                    
-                                    if let Some(mut transform) =
+                                    if let Some(current) =
                                         engine.world.get_mut::<Transform3D>(entity)
                                     {
+                                        if ui.is_key_pressed_no_repeat(imgui::Key::F) {
+                                            camera.position = current.position;
+                                        }
+
+                                        let mut edited = current.clone();
+                                        drop(current);
+
+                                        let mut changed = false;
+
                                         // Position
-                                        let mut position = transform.position.as_vec3().to_array();
+                                        let mut position = edited.position.as_vec3().to_array();
                                         if ui.input_float3("Position", &mut position).build() {
-                                            transform.position = DVec3::new(
+                                            edited.position = DVec3::new(
                                                 position[0] as f64,
                                                 position[1] as f64,
                                                 position[2] as f64,
                                             );
-                                            new_pos = Some(transform.position);
+                                            changed = true;
                                         }
 
                                         // Scale
-                                        let mut scale = transform.scale.to_array();
+                                        let mut scale = edited.scale.to_array();
                                         if ui.input_float3("Scale", &mut scale).build() {
-                                            transform.scale = Vec3::from_array(scale);
+                                            edited.scale = Vec3::from_array(scale);
+                                            changed = true;
                                         }
 
                                         // Rotation
-                                        let (yaw, pitch, roll) = transform.rotation.to_euler(glam::EulerRot::YXZ);
-                                        let mut degrees = [pitch.to_degrees(), yaw.to_degrees(), roll.to_degrees()];
+                                        let (yaw, pitch, roll) =
+                                            edited.rotation.to_euler(glam::EulerRot::YXZ);
+                                        let mut degrees = [
+                                            pitch.to_degrees(),
+                                            yaw.to_degrees(),
+                                            roll.to_degrees(),
+                                        ];
                                         if ui.input_float3("Rotation", &mut degrees).build() {
-                                            transform.rotation = Quat::from_euler(
+                                            edited.rotation = Quat::from_euler(
                                                 glam::EulerRot::YXZ,
                                                 degrees[1].to_radians(),
                                                 degrees[0].to_radians(),
                                                 degrees[2].to_radians(),
                                             );
-                                            new_rot = Some(transform.rotation);
+                                            changed = true;
+                                        }
+
+                                        // Apply transform
+                                        if changed {
+                                            engine.set_transform3d(entity, edited);
                                         }
                                     }
                                 }
                             }
-                            if let Camera::TwoD(_) = &engine.camera {
+                            if let Camera::TwoD(camera) = &mut engine.camera {
                                 if let Some(entity) = self.selection.selected {
                                     if let Some(current) =
                                         engine.world.get_mut::<Transform2D>(entity)
                                     {
+                                        if ui.is_key_pressed_no_repeat(imgui::Key::F) {
+                                            camera.position = current.position;
+                                        }
+
                                         let mut edited = current.clone();
                                         drop(current);
 
                                         let mut changed = false;
-                                        
+
                                         // Position
                                         let mut position = edited.position.as_vec2().to_array();
                                         if ui.input_float2("Position", &mut position).build() {
-                                            edited.position = DVec2::new(
-                                                position[0] as f64,
-                                                position[1] as f64
-                                            );
+                                            edited.position =
+                                                DVec2::new(position[0] as f64, position[1] as f64);
                                             changed = true
                                         }
 
@@ -245,24 +255,6 @@ impl EditorUi {
                                     }
                                 }
                             };
-
-                            /*let mut p = [
-                                player.position.x as f32,
-                                player.position.y as f32,
-                                player.position.z as f32,
-                            ];
-                            if ui.input_float3("Position", &mut p).build() {
-                                player.position.x = p[0] as f64;
-                                player.position.y = p[1] as f64;
-                                player.position.z = p[2] as f64;
-                            }
-                            ui.slider_config("Speed", 1.0, 1.0e6)
-                                .build(&mut self.move_speed);
-                            ui.slider_config("Fast speed", 1.0, 1.0e12)
-                                .build(&mut self.fast_speed);
-                            if ui.button("Reset") {
-                                player.position = glam::DVec3::ZERO;
-                            }*/
                         }
                         if let Some(_tab2) = ui.tab_item("Something") {
                             ui.text("Nothing");
@@ -329,7 +321,7 @@ impl EditorUi {
                         }
                         if let Some(_tab2) = ui.tab_item("Console") {
                             let lines = console_lines().lock().unwrap();
-                            
+
                             ui.child_window("console").size([0.0, 0.0]).build(|| {
                                 for l in lines.iter() {
                                     ui.text_colored(l.color, &l.text);
@@ -346,7 +338,10 @@ impl EditorUi {
                             ui.text(format!("RAM: {} MB", engine.get_ram_usage()));
                             #[cfg(not(target_os = "macos"))]
                             {
-                                ui.text(format!("VRAM: {} MB", engine.get_vram_usage().unwrap_or(0)));
+                                ui.text(format!(
+                                    "VRAM: {} MB",
+                                    engine.get_vram_usage().unwrap_or(0)
+                                ));
                             }
                         }
                     }
@@ -361,23 +356,31 @@ impl EditorUi {
 
                 ui.separator();
 
-                if ui.menu_item_config("Open Scene")
-                    .shortcut(if cfg!(target_os = "macos") { "Cmd+O" } else { "Ctrl+O" })
+                if ui
+                    .menu_item_config("Open Scene")
+                    .shortcut(if cfg!(target_os = "macos") {
+                        "Cmd+O"
+                    } else {
+                        "Ctrl+O"
+                    })
                     .build()
                 {
                     open_scene(engine);
                 }
-                
-                if ui.menu_item_config("Save Scene")
-                    .build()
-                {
+
+                if ui.menu_item_config("Save Scene").build() {
                     println!("saved");
                 }
-                
+
                 if ui.menu_item("Save Scene As...") {}
-                
-                if ui.menu_item_config("Close Scene")
-                    .shortcut(if cfg!(target_os = "macos") { "Cmd+W" } else { "Ctrl+W" })
+
+                if ui
+                    .menu_item_config("Close Scene")
+                    .shortcut(if cfg!(target_os = "macos") {
+                        "Cmd+W"
+                    } else {
+                        "Ctrl+W"
+                    })
                     .build()
                 {
                     scene_manager::unload(engine);
@@ -385,7 +388,9 @@ impl EditorUi {
 
                 ui.separator();
 
-                if ui.menu_item("Exit") { engine.quit(); }
+                if ui.menu_item("Exit") {
+                    engine.quit();
+                }
             }
             if let Some(_menu) = ui.begin_menu("Edit") {
                 ui.menu_item("Undo");

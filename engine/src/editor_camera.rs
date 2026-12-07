@@ -1,15 +1,15 @@
 use bevy_ecs::prelude::*;
-use glam::{DVec3, DVec2, Vec3, Vec2, Quat};
+use glam::{DVec2, DVec3, Quat, Vec2, Vec3};
 
 #[derive(Component)]
-pub struct Player3D {
+pub struct EditorCamera3D {
     pub position: DVec3,
     pub velocity: DVec3,
     pub _size: Vec3,
     pub _rotation: Quat,
 }
 
-impl Player3D {
+impl EditorCamera3D {
     pub fn new() -> Self {
         Self {
             position: DVec3::ZERO,
@@ -25,14 +25,14 @@ impl Player3D {
 }
 
 #[derive(Component)]
-pub struct Player2D {
+pub struct EditorCamera2D {
     pub position: DVec2,
     pub velocity: DVec2,
     pub _size: Vec2,
     pub _rotation: Quat,
 }
 
-impl Player2D {
+impl EditorCamera2D {
     pub fn new() -> Self {
         Self {
             position: DVec2::ZERO,

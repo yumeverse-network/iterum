@@ -1,6 +1,6 @@
 use glam::{DVec3, Quat};
 
-use crate::player::Player3D;
+use crate::editor_camera::EditorCamera3D;
 
 pub struct Camera {
     pub position: DVec3,
@@ -25,7 +25,7 @@ impl Camera {
         }
     }
 
-    pub fn follow(&mut self, target: &Player3D) {
+    pub fn follow(&mut self, target: &EditorCamera3D) {
         self.position = target.position;
     }
 

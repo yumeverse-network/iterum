@@ -1,4 +1,4 @@
-use iterum_engine::audio::test::AudioEngine;
+//use iterum_engine::audio::test::AudioEngine;
 use iterum_engine::core::scene::scene_manager;
 pub use iterum_engine::*;
 
@@ -6,7 +6,7 @@ pub mod theme;
 pub mod tools;
 pub mod ui;
 
-use std::{sync::Arc, time::Instant};
+use std::sync::Arc;
 
 use crate::d3::render::renderer::Renderer as Renderer3D;
 use crate::theme::apply;
@@ -103,13 +103,13 @@ impl Renderer {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let is_2d = true;
 
-    // Audio launch test thing
-    let mut audio = AudioEngine::new()?;
-    audio.play("engine/src/core/assets/audio/untitled.mp3")?;
+    // Audio test thing
+    //let mut audio = AudioEngine::new()?;
+    //audio.play("engine/src/core/assets/audio/untitled.mp3")?;
 
     let mut engine = Engine::new(is_2d);
     let mut assets = asset_manager::AssetManager::new();
-    let logger = console::Console::new();
+    let logger = core::console::Console::new();
     let math = emath::EMath::new();
     let mut fps = fps::FpsCounter::new();
     let mut event_loop = EventLoop::new().unwrap();
@@ -145,10 +145,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Renderer::ThreeD(r)
     };
 
-    let mut player = player::Player3D::new();
+    let mut editor_camera = editor_camera::EditorCamera3D::new();
     let mut eui = ui::editor::EditorUi::new();
 
-    event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
+    event_loop.set_control_flow(winit::event_loop::ControlFlow::Poll);
 
     engine.init();
 
@@ -238,8 +238,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut drag_start: Option<[f32; 2]> = None;
 
     while engine.is_running() {
-        let frame_start = Instant::now();
-
         winman.begin_frame();
 
         if let PumpStatus::Exit(_) = winman.update(&mut event_loop) {
@@ -304,6 +302,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             winman.set_relative_mouse_mode(true);
         }
 
+        if eui.hovering_viewport {
+            if let Camera::TwoD(camera) = &mut engine.camera {
+                let min_zoom = 1.0 / 128.0;
+                let max_zoom = 1.0 * 128.0;
+                let zoom_sens = 0.128;
+
+                let scroll = winman.scroll_delta[1];
+
+                if scroll != 0.0 {
+                    let factor = (scroll * zoom_sens).exp();
+                    camera.zoom = (camera.zoom * factor).clamp(min_zoom, max_zoom);
+                }
+            }
+        }
+
         if eui.hovering_viewport && winman.input.is_mouse_button_pressed(MouseButton::Right) {
             match &mut engine.camera {
                 Camera::ThreeD(camera) => {
@@ -337,17 +350,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Camera::TwoD(camera) => {
                     camera.position.x -= (mdx as f64 * m_sens as f64) / camera.zoom as f64;
                     camera.position.y += (mdy as f64 * m_sens as f64) / camera.zoom as f64;
-
-                    let min_zoom = 1.0 / 128.0;
-                    let max_zoom = 1.0 * 128.0;
-                    let zoom_sens = 0.128;
-
-                    let scroll = winman.scroll_delta[1];
-
-                    if scroll != 0.0 {
-                        let factor = (scroll * zoom_sens).exp();
-                        camera.zoom = (camera.zoom * factor).clamp(min_zoom, max_zoom);
-                    }
                 }
             }
         }
@@ -370,13 +372,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let q = DQuat::from_xyzw(q.x as f64, q.y as f64, q.z as f64, q.w as f64);
 
         let mv_dir: DVec3 = q * DVec3::new(dx, dy, dz);
-        player.velocity = mv_dir;
+        editor_camera.velocity = mv_dir;
 
         let dt = engine.get_delta();
 
-        player.update(dt);
+        editor_camera.update(dt);
         if let Camera::ThreeD(camera) = &mut engine.camera {
-            camera.follow(&player);
+            camera.follow(&editor_camera);
         }
         engine.update();
 
@@ -390,7 +392,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         io.update_delta_time(std::time::Duration::from_secs_f32((dt as f32).max(0.0001)));
 
         let ui = imgui.new_frame();
-        eui.draw(&ui, &mut engine, &mut player, &fps);
+        eui.draw(&ui, &mut engine, &fps);
         {
             #[cfg(target_os = "macos")]
             let mod_key = ui.io().key_super;
@@ -450,7 +452,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         renderer.present(frame);
 
         fps.update();
-        engine.limit_fps(frame_start);
+        engine.limit_fps();
         engine.update_delta();
     }
 

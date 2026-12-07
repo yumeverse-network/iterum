@@ -1,6 +1,6 @@
 use glam::DVec2;
 
-use crate::player::Player2D;
+use crate::editor_camera::EditorCamera2D;
 
 pub struct Camera {
     pub position: DVec2,
@@ -21,7 +21,7 @@ impl Camera {
         }
     }
 
-    pub fn follow(&mut self, target: &Player2D) {
+    pub fn follow(&mut self, target: &EditorCamera2D) {
         self.position = target.position;
     }
 

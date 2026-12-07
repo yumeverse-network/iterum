@@ -34,20 +34,27 @@ Please see `LICENSE` for more detail.
 - [ ] Asset Previews (Considering)
 - [X] Console Log
 - [ ] Multiplayer Editing (Considering)
-- [X] Render / Frame Graph (frame time, FPS, latency, Memory usage in RAM and VRAM)
+- [X] Profiler (FPS, RAM, VRAM)
+- [ ] Frame Graph (frame time)
 
 ### Nodes
 
-- [ ] Camera
-- [ ] RigidBody
-- [ ] CharacterBody
-- [ ] Directional Light
+- [ ] Camera 2D
+- [ ] Camera 3D
+- [ ] RigidBody 2D
+- [ ] RigidBody 3D
+- [ ] CharacterBody 2D
+- [ ] CharacterBody 3D
+- [ ] Directional Light 3D
 - [ ] Lights
-  - [ ] Spotlight
-  - [ ] Point Light
-- [ ] CollisionBox (can act as a trigger zone)
-- [ ] AudioSource
-- [ ] AudioSource3D
+  - [ ] Spotlight 3D
+  - [ ] Point Light 3D
+- [ ] CollisionBox 2D (can act as a trigger zone)
+- [ ] CollisionBox 3D (can act as a trigger zone)
+- [ ] AudioSource 2D
+- [ ] AudioSource 3D
+- [ ] AudioSource 2D
+- [ ] AudioSource 3D
 - [ ] NaturalIK
 - [ ] HumanoidIK
 - [ ] RoboticIK
@@ -93,7 +100,7 @@ Please see `LICENSE` for more detail.
 - [ ] World Streaming (world LODs)
 - [ ] Multi Bounce AO
 
-### Animation
+### 3D Animation
 
 - [ ] Skeletal Import (glTF, etc.)
 - [ ] Blend Shapes
@@ -102,10 +109,11 @@ Please see `LICENSE` for more detail.
 
 ### Audio
 
-- [ ] Formats (ogg, wav, flac)
-- [ ] Effects (reverb, delay, filter, limiter)
-- [ ] Buses
+- [X] Formats (ogg, wav, flac)
+- [X] Effects (reverb, delay, filter, limiter)
+- [X] Buses
 - [ ] HRTF, Doppler, Attenuation
+- [ ] The actual implementation
 
 ### Utilities
 
@@ -138,7 +146,15 @@ Please see `LICENSE` for more detail.
 
 ## Installation
 
-Iterum is currently source-only and does not have prebuilt binaries yet.
+Iterum is currently source-only (no prebuilt binaries)
+
+Requires [Rust](https://rustup.rs/) (stable). Clone the repo and build from the root:
+
+```sh
+git clone https://github.com/yumeverse-network/iterum.git
+cd iterum
+cargo build
+```
 
 ## Contributing
 
