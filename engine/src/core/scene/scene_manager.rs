@@ -3,38 +3,32 @@ use crate::{
 };
 
 pub fn load(engine: &mut Engine, path: &str) -> Result<(), String> {
-    unload(engine);
-
     let scene = scene::load_scene_file(path)
         .map_err(|e| e.to_string())?;
 
+    unload(engine);
+
     match scene.r#type {
         SceneType::D2 => {
+            engine.camera = Camera::TwoD(Camera2D::new());
+
             let mut physics = PhysicsWorld2D::new();
-
-            scene_loader::load_scene_2d(
-                &scene,
-                &mut engine.world,
-                &mut physics,
-            )?;
-
-            engine.physics_world = crate::PhysicsWorld::TwoD(physics);
+            scene_loader::load_scene_2d(&scene, &mut engine.world, &mut physics)?;
+            engine.physics_world = PhysicsWorld::TwoD(physics);
         }
         SceneType::D3 => {
+            engine.camera = Camera::ThreeD(Camera3D::new());
+
             let mut physics = PhysicsWorld3D::new();
-
-            scene_loader::load_scene_3d(
-                &scene,
-                &mut engine.world,
-                &mut physics,
-            )?;
-
-            engine.physics_world = crate::PhysicsWorld::ThreeD(physics);
+            scene_loader::load_scene_3d(&scene, &mut engine.world, &mut physics)?;
+            engine.physics_world = PhysicsWorld::ThreeD(physics);
         }
     }
 
-    engine.logger
-        .log_system(&format!("{} actors present", engine.world.entities().len()));
+    engine.logger.log_system(&format!(
+        "{} actors present",
+        engine.world.entities().len()
+    ));
 
     Ok(())
 }

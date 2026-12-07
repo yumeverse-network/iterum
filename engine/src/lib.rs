@@ -14,9 +14,6 @@ pub mod nodes;
 pub mod profiler;
 pub mod transform;
 
-pub mod test_scene;
-pub mod test_scene_2d;
-
 use crate::d2::camera::Camera as Camera2D;
 use crate::d2::physics::PhysicsWorld as PhysicsWorld2D;
 use crate::d2::physics::{FIXED_DT as FIXED_DT_2D, sync_transforms as sync_transforms_2d};

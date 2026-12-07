@@ -1,5 +1,5 @@
 //use iterum_engine::audio::test::AudioEngine;
-use iterum_engine::core::scene::scene_manager;
+use iterum_engine::core::scene::{SceneType, scene_manager};
 pub use iterum_engine::*;
 
 pub mod theme;
@@ -98,10 +98,32 @@ impl Renderer {
     fn present(&self, frame: wgpu::SurfaceTexture) {
         self.queue().present(frame);
     }
+
+    fn is_2d(&self) -> bool {
+        matches!(self, Self::TwoD(_))
+    }
+}
+
+fn create_renderer(
+    is_2d: bool,
+    window: Arc<winit::window::Window>,
+    display: winit::event_loop::OwnedDisplayHandle,
+) -> Result<Renderer, Box<dyn std::error::Error>> {
+    if is_2d {
+        let mut renderer = Renderer2D::new();
+        pollster::block_on(renderer.init(window, display))?;
+        Ok(Renderer::TwoD(renderer))
+    } else {
+        let mut renderer = Renderer3D::new();
+        pollster::block_on(renderer.init(window, display))?;
+        Ok(Renderer::ThreeD(renderer))
+    }
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let is_2d = true;
+    let scene_path = ".test/scene2d.ron";
+    let scene = iterum_engine::core::scene::load_scene_file(scene_path).unwrap();
+    let is_2d = matches!(scene.r#type, SceneType::D2);
 
     // Audio test thing
     //let mut audio = AudioEngine::new()?;
@@ -151,8 +173,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     event_loop.set_control_flow(winit::event_loop::ControlFlow::Poll);
 
     engine.init();
-
-    scene_manager::load(&mut engine, ".test/scene2d.ron").unwrap();
+    scene_manager::load(&mut engine, scene_path).unwrap();
+    engine.init();
 
     logger.log("Helloooo");
 
@@ -392,7 +414,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         io.update_delta_time(std::time::Duration::from_secs_f32((dt as f32).max(0.0001)));
 
         let ui = imgui.new_frame();
-        eui.draw(&ui, &mut engine, &fps);
+        let mut open_requested = eui.draw(&ui, &mut engine, &fps);
         {
             #[cfg(target_os = "macos")]
             let mod_key = ui.io().key_super;
@@ -402,7 +424,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
             // Open a scene
             if mod_key && ui.is_key_pressed_no_repeat(imgui::Key::O) {
-                open_scene(&mut engine);
+                open_requested = true;
             }
 
             // Close current scene
@@ -450,6 +472,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
 
         renderer.present(frame);
+
+        if open_requested {
+            if let Some(path) = open_scene() {
+                if let Some(path) = path.to_str() {
+                    if let Ok(scene) = iterum_engine::core::scene::load_scene_file(path) {
+                        let is_2d = matches!(scene.r#type, SceneType::D2);
+        
+                        if scene_manager::load(&mut engine, path).is_ok()
+                            && is_2d != renderer.is_2d()
+                        {
+                            renderer = create_renderer(
+                                is_2d,
+                                Arc::clone(winman.window.as_ref().unwrap()),
+                                event_loop.owned_display_handle(),
+                            )?;
+        
+                            ui_renderer = ui::wgpu_renderer::UiRenderer::new(
+                                renderer.device(),
+                                renderer.queue(),
+                                renderer.surface_format(),
+                                &mut imgui,
+                                renderer.viewport_view(),
+                            );
+        
+                            eui.viewport_tex_id = Some(renderer.viewport_tex_id());
+                        }
+                    }
+                }
+            }
+        }
 
         fps.update();
         engine.limit_fps();

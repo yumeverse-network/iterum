@@ -7,7 +7,6 @@ use iterum_engine::transform::{Transform2D, Transform3D};
 use crate::Engine;
 use crate::core::console::console_lines;
 use crate::fps::FpsCounter;
-use crate::tools::editor_fn::open_scene;
 use crate::tools::selection::EditorSelection;
 
 pub struct EditorUi {
@@ -51,7 +50,9 @@ impl EditorUi {
         }
     }
 
-    pub fn draw(&mut self, ui: &imgui::Ui, engine: &mut Engine, fps: &FpsCounter) {
+    pub fn draw(&mut self, ui: &imgui::Ui, engine: &mut Engine, fps: &FpsCounter) -> bool {
+        let mut open_scene_requested = false;
+    
         let display_size = ui.io().display_size;
         let menu_h = ui.frame_height();
         let shelf_h = display_size[1] * 0.05;
@@ -365,7 +366,7 @@ impl EditorUi {
                     })
                     .build()
                 {
-                    open_scene(engine);
+                    open_scene_requested = true;
                 }
 
                 if ui.menu_item_config("Save Scene").build() {
@@ -422,5 +423,7 @@ impl EditorUi {
                     .then(|| self.show_demo = !self.show_demo);
             }
         }
+
+        open_scene_requested
     }
 }

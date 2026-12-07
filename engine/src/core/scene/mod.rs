@@ -81,7 +81,9 @@ pub enum PhysicsShape {
     Sphere,
     Capsule,
     Cylinder,
-    Mesh
+    Mesh,
+    Cone,
+    ConvexHull,
 }
 
 #[derive(Deserialize)]

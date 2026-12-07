@@ -28,9 +28,10 @@ Please see `LICENSE` for more detail.
 - [ ] Asset Importer
 - [ ] Undo / Redo
 - [ ] Scene Saving (and loading)
-- [ ] Material Editor (shader tweaking etc. for runtime and editor)
+- [ ] Material Editor
 - [X] Basic Object Shapes
 - [ ] Basic Object Collision (default on)
+- [ ] Node Adder
 - [ ] Asset Previews (Considering)
 - [X] Console Log
 - [ ] Multiplayer Editing (Considering)
